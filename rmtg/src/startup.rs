@@ -35,12 +35,14 @@ use bevy::math::{Vec3, Vec3A};
 use bevy::mesh::{Mesh, Mesh3d};
 use bevy::pbr::{MeshMaterial3d, StandardMaterial};
 use bevy::prelude::{Commands, Component, Cuboid, Msaa, ResMut, Transform};
+use bevy::render::view::DebandDither;
 use bevy::shape::Aabb3d;
 use bevy::text::Font;
 use bevy_rich_text3d::TextAtlas;
 use importer::card::{Handles, MaybeHandles, SubCard};
 use importer::scryfall::CACHE;
 use std::f32::consts::PI;
+
 pub fn startup(
     mut commands: Commands,
     mut fonts: ResMut<Assets<Font>>,
@@ -78,6 +80,7 @@ pub fn startup(
             ..PerspectiveProjection::default()
         }),
         Tonemapping::None,
+        DebandDither::Disabled,
         Msaa::Sample4,
         #[cfg(any(not(target_family = "wasm"), feature = "webgpu"))]
         bevy::anti_alias::contrast_adaptive_sharpening::ContrastAdaptiveSharpening {

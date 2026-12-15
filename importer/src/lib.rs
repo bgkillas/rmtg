@@ -2,8 +2,10 @@
 #![feature(array_try_map)]
 #![feature(gca_min_const_items)]
 #![feature(extern_item_impls)]
+#![feature(extern_item_default_impls)]
 #![feature(type_alias_impl_trait)]
 #![feature(alloc_slice_into_array)]
+#![feature(arc_is_unique)]
 #![cfg_attr(test, feature(test))]
 extern crate core;
 pub mod card;
