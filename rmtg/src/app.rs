@@ -178,17 +178,12 @@ pub fn app_run() -> AppExit {
     );
     app.add_systems(
         PreUpdate,
-        (
-            delayed_pile_merge,
-            update_cursor,
-            (update_focus, toggle_esc_menu, activate_side_menu).chain(),
-            update_keybinds,
-        )
-            .after(InputSystems),
+        (delayed_pile_merge, update_cursor, update_keybinds).after(InputSystems),
     );
     app.add_systems(
         Update,
         (
+            (update_focus, toggle_esc_menu, activate_side_menu).chain(),
             on_side_delayed_hover,
             move_cards_out,
             move_cards_in,

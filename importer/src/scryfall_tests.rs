@@ -76,7 +76,7 @@ async fn test_list() {
         sleep(SLEEP_TIME).await;
         clear_images().await;
     }
-    println!("{}", tmr.elapsed().as_millis(),);
+    println!("{}", tmr.elapsed().as_millis());
 }
 #[tokio::test(flavor = "multi_thread")]
 async fn test_prints() {

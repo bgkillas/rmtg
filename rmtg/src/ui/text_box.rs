@@ -5,12 +5,13 @@ use bevy::input::ButtonInput;
 use bevy::input_focus::{FocusCause, InputFocus};
 use bevy::prelude::{Component, Event, FontSize, TextFont, Window};
 use bevy::text::{EditableText, TextCursorStyle};
+use bevy::ui_widgets::TextInput;
 use bevy_ecs::bundle::Bundle;
 use bevy_ecs::change_detection::{Res, ResMut};
 use bevy_ecs::entity::Entity;
 use bevy_ecs::prelude::{Commands, Query, Single, With};
 use bevy_query_fn_macro::query_fn;
-#[derive(Component, Clone, Copy)]
+#[derive(Component, Debug, Clone, Copy)]
 pub enum TextSource {
     Chat,
     Moxfield,
@@ -20,6 +21,7 @@ impl TextSource {
     pub fn bundle(self) -> impl Bundle {
         (
             EditableText::default(),
+            TextInput,
             TextCursorStyle {
                 color: Color::WHITE,
                 selection_color: Color::srgb_u8(53, 132, 228),

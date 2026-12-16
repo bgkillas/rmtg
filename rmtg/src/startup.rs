@@ -42,7 +42,6 @@ use bevy_rich_text3d::TextAtlas;
 use importer::card::{Handles, MaybeHandles, SubCard};
 use importer::scryfall::CACHE;
 use std::f32::consts::PI;
-
 pub fn startup(
     mut commands: Commands,
     mut fonts: ResMut<Assets<Font>>,
