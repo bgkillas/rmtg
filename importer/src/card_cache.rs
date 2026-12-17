@@ -229,7 +229,7 @@ pub async fn get_images(
         back_image = CacheReadImage::Missing;
     }
     #[cfg(target_family = "wasm")]
-    {
+    if has_unique_face {
         back_image = CacheReadImage::Missing;
     }
     Some((front_image, back_image))

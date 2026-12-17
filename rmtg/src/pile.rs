@@ -607,7 +607,9 @@ pub fn register_cards(
                 MaybeHandles::Waiting => {
                     has_some = true;
                     card.face_handles = MaybeHandles::Downloading;
-                    card.back_handles = MaybeHandles::Downloading;
+                    if matches!(card.back_handles, MaybeHandles::Waiting) {
+                        card.back_handles = MaybeHandles::Downloading;
+                    }
                     card.spawn_image_getters(
                         &client.client,
                         &mut in_progress_images,

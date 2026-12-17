@@ -12,7 +12,7 @@ async fn get_decks() {
     let time = tmr.elapsed().as_millis();
     println!("{} {time}", decks.len());
     for mut deck in decks {
-        if &*deck.name == "gambling 3" {
+        if &*deck.name == "codie" {
             let tmr = Instant::now();
             deck.get_deck(&client, Quality::Normal).await.unwrap();
             let time = tmr.elapsed().as_millis();

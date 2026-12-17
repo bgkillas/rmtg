@@ -41,7 +41,7 @@ pub enum Quality {
     Png,
     Art,
 }
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy)]
 pub enum Side {
     Front,
     Back,
@@ -150,8 +150,9 @@ async fn get_image(
             request.bytes().await
         }
         let bytes = warn_if(get_bytes(client, uuid, quality, side).await)?;
+        let res = throttled_parse_bytes(&bytes).await;
         crate::card_cache::write_image(&bytes, set_cn, uuid, quality, side).await;
-        throttled_parse_bytes(&bytes).await
+        res
     }
     #[cfg(target_family = "wasm")]
     {
