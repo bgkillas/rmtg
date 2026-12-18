@@ -29,12 +29,12 @@ use bevy_ecs::lifecycle::{Add, Insert, Remove};
 use bevy_ecs::message::{Message, MessageWriter, PopulatedMessageReader};
 use bevy_ecs::observer::On;
 use bevy_ecs::prelude::Commands;
-use bevy_ecs::query::{Changed, With, Without};
+use bevy_ecs::query::{With, Without};
 use bevy_ecs::system::{Local, Query, Single};
 use bevy_ecs::world::EntityWorldMut;
 use bevy_query_fn_macro::query_fn;
 use importer::card::Handles;
-#[derive(Component)]
+#[derive(Component, Debug)]
 pub struct SearchList {
     pub list: Option<Entity>,
 }
@@ -154,7 +154,7 @@ pub fn on_new_search(
     piles: Query<&Pile>,
     assets: AssetManager,
     side_hold: Option<Single<&ImageCard, With<SideHold>>>,
-    text: Single<&EditableText, (With<SideMenuText>, Changed<EditableText>)>,
+    text: Single<&EditableText, With<SideMenuText>>,
 ) {
     if !matches!(*menu, Menu::Side) {
         commands.trigger(SetMenu::new(Menu::Side));

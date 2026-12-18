@@ -37,8 +37,8 @@ pub fn stop_drag(event: On<Remove<Dragging>>, mut commands: Commands) {
     commands.trigger(NewGravity::new(event.entity, GRAVITY));
     commands
         .entity(event.entity)
-        .remove::<(Dragging, SleepingDisabled)>()
-        .insert((
+        .try_remove::<(Dragging, SleepingDisabled)>()
+        .try_insert((
             LinearDamping(LIN_DAMPING),
             CollisionLayers::new(WorldLayer::Default, LayerMask::ALL),
         ));
