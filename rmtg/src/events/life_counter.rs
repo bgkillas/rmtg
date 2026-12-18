@@ -21,7 +21,7 @@ use bevy_ecs::entity::{Entity, EntityHashMap, EntityHashSet};
 use bevy_ecs::event::Event;
 use bevy_ecs::hierarchy::{ChildOf, Children};
 use bevy_ecs::observer::On;
-use bevy_ecs::query::{With, Without};
+use bevy_ecs::query::Without;
 use bevy_ecs::relationship::RelatedSpawner;
 use bevy_ecs::resource::Resource;
 use bevy_ecs::spawn::{Spawn, SpawnRelated as _, SpawnWith};
@@ -81,7 +81,7 @@ impl CombatState {
 }
 #[query_fn]
 pub fn update_expected_damage(
-    counters: Query<(&Peer, &Children), With<LifeCounter>>,
+    counters: Query<(&Peer, &Children, &LifeCounter)>,
     children: Query<&Children, Without<LifeCounter>>,
     mut expected: ResMut<ExpectedDamage>,
     piles: Query<&Pile>,
@@ -89,8 +89,11 @@ pub fn update_expected_damage(
     mut commands: Commands,
 ) {
     for counter in counters {
+        if counter.life_counter.commander != CommanderCounter::None {
+            continue;
+        }
         let state = &mut expected.peers[*counter.peer];
-        let was_empty = state.state.is_empty();
+        let old = state.state.clone();
         state.state.clear();
         for child in counter.children {
             if let Ok(target) = targets.get(*child)
@@ -109,7 +112,7 @@ pub fn update_expected_damage(
                 state.state.insert(target.source, set);
             }
         }
-        if !state.state.is_empty() || !was_empty {
+        if state.state != old {
             commands.trigger(NewExpectedDamage {
                 peer: *counter.peer,
             });
