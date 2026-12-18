@@ -5,7 +5,6 @@ use crate::spatial::Spatial;
 use crate::{CARD_HEIGHT, CARD_WIDTH, MAT_BAR, MAT_WIDTH};
 use avian3d::prelude::ColliderAabb;
 use bevy::math::Vec3;
-use bevy::prelude::Transform;
 use bevy_ecs::bundle::Bundle;
 use bevy_ecs::component::Component;
 use bevy_ecs::entity::Entity;
@@ -43,7 +42,7 @@ impl Hand {
         }
         let collider = ColliderAabb::new(
             Vec3::new(x, CARD_HEIGHT, z),
-            Vec3::new(width / 2.0, CARD_HEIGHT, CARD_HEIGHT / 4.0),
+            Vec3::new(width / 3.0, CARD_HEIGHT, CARD_HEIGHT / 4.0),
         );
         (
             Self {
@@ -51,7 +50,6 @@ impl Hand {
                 children: Vec::with_capacity(128),
             },
             peer,
-            Transform::from_translation(collider.center()),
         )
     }
 }
@@ -84,8 +82,10 @@ pub fn remove_from_hand(
 }
 #[query_fn]
 pub fn update_hand(hands: Query<(&Hand, &Peer)>) {
-    _ = hands;
-    //TODO
+    for hand in hands {
+        _ = hand;
+        //TODO
+    }
 }
 #[query_fn]
 pub fn add_near_to_hand(

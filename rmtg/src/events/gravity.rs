@@ -12,8 +12,6 @@ impl NewGravity {
     }
 }
 pub fn on_change_gravity(event: On<NewGravity>, mut query: Query<&mut GravityScale>) {
-    let Ok(mut gravity) = query.get_mut(event.entity) else {
-        return;
-    };
+    let mut gravity = query.get_mut(event.entity).unwrap();
     gravity.0 = event.gravity;
 }

@@ -34,11 +34,14 @@ pub fn on_drag(event: On<Insert<Dragging>>, mut commands: Commands) {
 }
 #[query_fn]
 pub fn stop_drag(event: On<Remove<Dragging>>, mut commands: Commands) {
+    if event.trigger().new_archetype.is_none() {
+        return;
+    }
     commands.trigger(NewGravity::new(event.entity, GRAVITY));
     commands
         .entity(event.entity)
-        .try_remove::<(Dragging, SleepingDisabled)>()
-        .try_insert((
+        .remove::<(Dragging, SleepingDisabled)>()
+        .insert((
             LinearDamping(LIN_DAMPING),
             CollisionLayers::new(WorldLayer::Default, LayerMask::ALL),
         ));

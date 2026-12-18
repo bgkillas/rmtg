@@ -13,7 +13,7 @@ use crate::{FONT_HEIGHT, PLAYER};
 use bevy::color::Color;
 use bevy::input::ButtonInput;
 use bevy::picking::hover::Hovered;
-use bevy::prelude::{Component, Transform, Visibility};
+use bevy::prelude::{Component, MouseButton, Transform, Visibility};
 use bevy::text::EditableText;
 use bevy::ui::{
     AlignContent, AlignItems, BackgroundColor, Display, FlexDirection, FlexWrap, JustifyContent,
@@ -286,8 +286,9 @@ pub fn move_cards_in(
     mut commands: Commands,
     mut hovered: Single<(Entity, &mut Pile), With<HoveredObject>>,
     entries: Query<&SideMenuEntry>,
+    mouse: Res<ButtonInput<MouseButton>>,
 ) {
-    if hovered.pile.len() != 1 {
+    if hovered.pile.len() != 1 || !mouse.pressed(MouseButton::Left) {
         return;
     }
     let Some(ent) = hover.get() else {
