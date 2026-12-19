@@ -1,4 +1,5 @@
 use crate::events::gravity::NewGravity;
+use crate::events::hand::InHand;
 use crate::events::hover::{BoxSelect, HoveredObject};
 use crate::keybinds::Keybind;
 use crate::physics::{GRAVITY, LIN_DAMPING, WorldLayer};
@@ -6,7 +7,7 @@ use crate::spatial::Spatial;
 use crate::startup::wall_aabb;
 use crate::{CARD_THICKNESS, CARD_WIDTH};
 use avian3d::prelude::{
-    CollisionLayers, LayerMask, LinearDamping, LinearVelocity, SleepingDisabled,
+    Collider, CollisionLayers, LayerMask, LinearDamping, LinearVelocity, SleepingDisabled,
 };
 use bevy::input::ButtonInput;
 use bevy::math::{Dir3, Vec3};
@@ -19,6 +20,7 @@ use bevy_ecs::observer::On;
 use bevy_ecs::query::Without;
 use bevy_ecs::system::Single;
 use bevy_query_fn_macro::query_fn;
+
 #[derive(Component, Clone, Debug)]
 pub struct Dragging {
     pub pos: Vec3,
@@ -33,14 +35,18 @@ pub fn on_drag(event: On<Insert<Dragging>>, mut commands: Commands) {
     ));
 }
 #[query_fn]
-pub fn stop_drag(event: On<Remove<Dragging>>, mut commands: Commands) {
+pub fn stop_drag(event: On<Remove<Dragging>>, in_hand: Query<&InHand>, mut commands: Commands) {
     if event.trigger().new_archetype.is_none() {
+        return;
+    }
+    if let Ok(hand) = in_hand.get(event.entity) {
+        commands.entity(event.entity).insert(*hand);
         return;
     }
     commands.trigger(NewGravity::new(event.entity, GRAVITY));
     commands
         .entity(event.entity)
-        .remove::<(Dragging, SleepingDisabled)>()
+        .remove::<SleepingDisabled>()
         .insert((
             LinearDamping(LIN_DAMPING),
             CollisionLayers::new(WorldLayer::Default, LayerMask::ALL),
@@ -64,6 +70,7 @@ pub fn drag(
     spatial: Spatial,
     mut last: Local<Vec3>,
     last_ents: Query<Entity, With<Dragging>>,
+    colliders: Query<&Collider>,
     time: Res<Time>,
 ) {
     if box_select.is_some() {
@@ -105,7 +112,11 @@ pub fn drag(
                 target.pos
             } else if keybinds.just_pressed(Keybind::Select) {
                 let mut pos = hovered.transform.translation + delta;
-                pos.y += CARD_WIDTH;
+                let collider = colliders.get(hovered.entity).unwrap();
+                pos.y += CARD_WIDTH
+                    - spatial
+                        .to_bottom(hovered.entity, collider, *hovered.transform)
+                        .unwrap_or(0.0);
                 commands.entity(hovered.entity).insert((Dragging { pos },));
                 pos
             } else {

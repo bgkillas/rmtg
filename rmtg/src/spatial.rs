@@ -1,8 +1,10 @@
 #![expect(clippy::shadow_reuse)]
+
 use crate::events::hover::HoveredObject;
 use crate::pile::Pile;
 use crate::shapes::{FaceNumber, Shape};
-use avian3d::spatial_query::{RayHitData, SpatialQuery, SpatialQueryFilter};
+use avian3d::prelude::Collider;
+use avian3d::spatial_query::{RayHitData, ShapeCastConfig, SpatialQuery, SpatialQueryFilter};
 use bevy::camera::{Camera, Camera3d};
 use bevy::ecs::system::SystemParam;
 use bevy::math::{Dir3, Vec2, Vec3};
@@ -130,5 +132,22 @@ impl Spatial<'_, '_> {
                 self.window.size() / 2.0,
             )
             .ok()
+    }
+    pub fn to_bottom(
+        &self,
+        entity: Entity,
+        collider: &Collider,
+        transform: Transform,
+    ) -> Option<f32> {
+        let hit = self.spatial.cast_shape_predicate(
+            collider,
+            transform.translation,
+            transform.rotation,
+            Dir3::NEG_Y,
+            &ShapeCastConfig::DEFAULT,
+            &SpatialQueryFilter::DEFAULT,
+            &|e| e != entity,
+        )?;
+        Some(hit.distance)
     }
 }
