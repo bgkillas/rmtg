@@ -3,6 +3,7 @@ pub mod buttons;
 pub mod calc;
 pub mod chat;
 pub mod esc_menu;
+pub mod hand;
 pub mod menu;
 pub mod moxfield;
 pub mod right_click;

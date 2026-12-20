@@ -15,6 +15,7 @@ use crate::shapes::trapezohedron::Trapezohedron;
 use crate::ui::calc::CalcMenu;
 use crate::ui::chat::TextMenu;
 use crate::ui::esc_menu::EscMenu;
+use crate::ui::hand::HandUi;
 use crate::ui::moxfield::MoxfieldMenu;
 use crate::ui::save_state_slider::SaveStateSliderMenu;
 use crate::ui::side::SideMenu;
@@ -42,6 +43,7 @@ use bevy_rich_text3d::TextAtlas;
 use importer::card::{Handles, MaybeHandles, SubCard};
 use importer::scryfall::CACHE;
 use std::f32::consts::PI;
+
 pub fn startup(
     mut commands: Commands,
     mut fonts: ResMut<Assets<Font>>,
@@ -89,6 +91,7 @@ pub fn startup(
         },
         CameraVelocity::default(),
     ));
+    commands.spawn(HandUi::bundle());
     commands.spawn(TextMenu::bundle());
     commands.spawn(EscMenu::bundle());
     commands.spawn(SideMenu::bundle());

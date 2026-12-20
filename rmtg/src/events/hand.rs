@@ -21,7 +21,7 @@ use bevy_ecs::system::{Commands, Query};
 use bevy_query_fn_macro::query_fn;
 use rustc_hash::FxBuildHasher;
 use std::collections::HashSet;
-
+const HAND_OVERLAP: usize = 8;
 #[derive(Component)]
 pub struct Hand {
     pub collider: ColliderAabb,
@@ -131,9 +131,9 @@ fn to_pos(total: usize, current: usize) -> Transform {
     let mut delta = Vec3::splat(0.0);
     if total != 1 {
         let p = current as f32 / (total - 1) as f32 - 0.5;
-        delta.y = p * total as f32 * CARD_THICKNESS;
-        delta.x = if total > 8 {
-            p * 7.0 * CARD_WIDTH
+        delta.y = p * total as f32 * CARD_THICKNESS / 3.0;
+        delta.x = if total > HAND_OVERLAP {
+            p * (HAND_OVERLAP - 1) as f32 * CARD_WIDTH
         } else {
             (current as f32 - (total - 1) as f32 / 2.0) * CARD_WIDTH
         };
@@ -141,8 +141,8 @@ fn to_pos(total: usize, current: usize) -> Transform {
     Transform::from_translation(delta)
 }
 fn get_pos(total: usize, x: f32) -> usize {
-    if total > 8 {
-        ((x / (8.0 * CARD_WIDTH) + 0.5) * (total - 1) as f32).round() as usize
+    if total > HAND_OVERLAP {
+        ((x / ((HAND_OVERLAP - 1) as f32 * CARD_WIDTH) + 0.5) * (total - 1) as f32).round() as usize
     } else {
         (x / CARD_WIDTH + (total - 1) as f32 / 2.0).round() as usize
     }
