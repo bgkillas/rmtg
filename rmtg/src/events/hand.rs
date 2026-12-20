@@ -151,7 +151,8 @@ pub fn update_hand(
             let t = transforms.get(ent).unwrap();
             let j = get_pos(
                 hand.hand.children.len(),
-                t.translation.x - hand_transform.translation.x,
+                (hand_transform.rotation.inverse() * (t.translation - hand_transform.translation))
+                    .x,
             );
             if i != j {
                 hand.hand.children.swap(i, j);
