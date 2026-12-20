@@ -79,15 +79,27 @@ pub fn add_to_hand(
     event: On<Insert<InHand>>,
     cards: Query<&InHand>,
     mut hands: Query<(&mut Hand, &Peer)>,
-    mut vels: Query<(&mut LinearVelocity, &mut AngularVelocity)>,
+    mut vels: Query<(&mut LinearVelocity, &mut AngularVelocity, &Transform)>,
     mut commands: Commands,
+    dragging: Query<(), With<Dragging>>,
 ) {
     let card = cards.get(event.entity).unwrap();
     let mut hand = hands.iter_mut().find(|q| *q.peer == card.peer).unwrap();
-    if !hand.hand.children.contains(&event.entity) {
-        hand.hand.children.push(event.entity);
-    }
     let mut vel = vels.get_mut(event.entity).unwrap();
+    if !hand.hand.children.contains(&event.entity) {
+        if dragging.contains(event.entity) {
+            let hand_transform = hand_transform(*hand.peer);
+            let i = get_pos(
+                hand.hand.children.len() + 1,
+                (hand_transform.rotation.inverse()
+                    * (vel.transform.translation - hand_transform.translation))
+                    .x,
+            );
+            hand.hand.children.insert(i, event.entity);
+        } else {
+            hand.hand.children.push(event.entity);
+        }
+    }
     vel.linear_velocity.0 = Vec3::splat(0.0);
     vel.angular_velocity.0 = Vec3::splat(0.0);
     commands.entity(event.entity).insert((
@@ -121,7 +133,7 @@ fn to_pos(total: usize, current: usize) -> Transform {
         let p = current as f32 / (total - 1) as f32 - 0.5;
         delta.y = p * total as f32 * CARD_THICKNESS;
         delta.x = if total > 8 {
-            p * 8.0 * CARD_WIDTH
+            p * 7.0 * CARD_WIDTH
         } else {
             (current as f32 - (total - 1) as f32 / 2.0) * CARD_WIDTH
         };
