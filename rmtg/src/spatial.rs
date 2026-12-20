@@ -135,9 +135,9 @@ impl Spatial<'_, '_> {
     }
     pub fn to_bottom(
         &self,
-        entity: Entity,
         collider: &Collider,
         transform: Transform,
+        filter: &dyn Fn(Entity) -> bool,
     ) -> Option<f32> {
         let hit = self.spatial.cast_shape_predicate(
             collider,
@@ -146,7 +146,7 @@ impl Spatial<'_, '_> {
             Dir3::NEG_Y,
             &ShapeCastConfig::DEFAULT,
             &SpatialQueryFilter::DEFAULT,
-            &|e| e != entity,
+            filter,
         )?;
         Some(hit.distance)
     }

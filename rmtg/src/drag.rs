@@ -72,6 +72,7 @@ pub fn drag(
     last_ents: Query<Entity, With<Dragging>>,
     colliders: Query<&Collider>,
     time: Res<Time>,
+    in_hand: Query<&InHand>,
 ) {
     if box_select.is_some() {
         return;
@@ -115,7 +116,9 @@ pub fn drag(
                 let collider = colliders.get(hovered.entity).unwrap();
                 pos.y += CARD_WIDTH
                     - spatial
-                        .to_bottom(hovered.entity, collider, *hovered.transform)
+                        .to_bottom(collider, *hovered.transform, &|e| {
+                            e != hovered.entity && !in_hand.contains(e)
+                        })
                         .unwrap_or(0.0);
                 commands.entity(hovered.entity).insert((Dragging { pos },));
                 pos

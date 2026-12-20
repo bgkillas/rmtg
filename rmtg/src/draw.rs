@@ -24,17 +24,16 @@ pub fn update_draw(
     let Some((_, mut pos, _)) = spatial.ray() else {
         return;
     };
-    pos.y += CARD_WIDTH;
+    pos.y += CARD_WIDTH / 2.0;
     let mut cards = Vec::new();
     for mut pile in hovered {
         if pile.pile.len() == 1 {
-            commands.entity(pile.entity).despawn();
-        } else {
-            commands.trigger(Repaint::new(pile.entity));
-            commands.trigger(RemoveHover {
-                entity: pile.entity,
-            });
+            continue;
         }
+        commands.trigger(Repaint::new(pile.entity));
+        commands.trigger(RemoveHover {
+            entity: pile.entity,
+        });
         let card = pile.pile.take_card(pile.transform.rotation);
         cards.push(card);
     }
