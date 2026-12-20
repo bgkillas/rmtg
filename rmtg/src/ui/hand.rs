@@ -8,18 +8,16 @@ use bevy::prelude::{Color, Visibility};
 use bevy::ui::{BackgroundColor, Node, Val, ZIndex};
 use bevy_ecs::bundle::Bundle;
 use bevy_ecs::component::Component;
-use bevy_ecs::entity::Entity;
+use bevy_ecs::entity::{Entity, EntityHashSet};
 use bevy_ecs::hierarchy::{ChildOf, Children};
 use bevy_ecs::query::With;
 use bevy_ecs::system::{Commands, Query, Res, Single};
 use bevy_query_fn_macro::query_fn;
 use importer::card::Handles;
-use rustc_hash::FxBuildHasher;
-use std::collections::HashSet;
 const NAME_HEIGHT: f32 = HEIGHT / 10.0;
 const HAND_OVERLAP: usize = 2;
 const WIDTH: f32 = 50.0;
-const HEIGHT: f32 = WIDTH / HAND_OVERLAP as f32 * IMAGE_HEIGHT / IMAGE_WIDTH;
+const HEIGHT: f32 = (IMAGE_HEIGHT / IMAGE_WIDTH) * WIDTH / HAND_OVERLAP as f32;
 #[derive(Component, Default)]
 pub struct HandUi {
     pub children: Vec<Entity>,
@@ -33,7 +31,7 @@ impl HandUi {
         (
             Self::default(),
             Visibility::Visible,
-            BackgroundColor(Color::srgba_u8(0, 0, 0, 64)),
+            BackgroundColor(Color::srgba_u8(0, 0, 0, 32)),
             Node {
                 width: Val::Percent(WIDTH),
                 height: Val::Percent(HEIGHT),
@@ -72,10 +70,8 @@ pub fn update_hand_ui(
         .iter()
         .find(|h| *h.peer == peers.my_id.unwrap_or_default())
         .unwrap();
-    let hand_obj_hash =
-        HashSet::<Entity, FxBuildHasher>::from_iter(hand_obj.hand.children.iter().copied());
-    let hand_hash =
-        HashSet::<Entity, FxBuildHasher>::from_iter(hand.hand_ui.children.iter().copied());
+    let hand_obj_hash = EntityHashSet::from_iter(hand_obj.hand.children.iter().copied());
+    let hand_hash = EntityHashSet::from_iter(hand.hand_ui.children.iter().copied());
     if hand_obj_hash != hand_hash {
         if let Some(children) = hand.children {
             for &child in children {

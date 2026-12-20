@@ -65,8 +65,8 @@ fn folder_path(set_cn: &SetCn, id: Uuid) -> String {
 }
 impl Default for CardCache {
     fn default() -> Self {
-        let mut in_storage = HashSet::with_hasher(FxBuildHasher);
-        let mut set_cn = BiHashMap::with_hashers(FxBuildHasher, FxBuildHasher);
+        let mut in_storage = HashSet::<_, FxBuildHasher>::default();
+        let mut set_cn = BiHashMap::<_, _, FxBuildHasher, FxBuildHasher>::default();
         #[cfg(not(target_family = "wasm"))]
         if let Some(folder_name) = folder() {
             if let Ok(dir) = std::fs::read_dir(&folder_name) {

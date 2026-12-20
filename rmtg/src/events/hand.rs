@@ -13,14 +13,12 @@ use bevy::math::{Dir3, Vec3};
 use bevy::prelude::Transform;
 use bevy_ecs::bundle::Bundle;
 use bevy_ecs::component::Component;
-use bevy_ecs::entity::Entity;
+use bevy_ecs::entity::{Entity, EntityHashSet};
 use bevy_ecs::lifecycle::{Insert, Remove};
 use bevy_ecs::observer::On;
 use bevy_ecs::query::With;
 use bevy_ecs::system::{Commands, Query};
 use bevy_query_fn_macro::query_fn;
-use rustc_hash::FxBuildHasher;
-use std::collections::HashSet;
 const HAND_OVERLAP: usize = 8;
 #[derive(Component)]
 pub struct Hand {
@@ -187,7 +185,7 @@ pub fn add_near_to_hand(
     mut commands: Commands,
     spatial: Spatial,
 ) {
-    let mut set = HashSet::<_, FxBuildHasher>::default();
+    let mut set = EntityHashSet::default();
     for hand in hands {
         set.clear();
         spatial
