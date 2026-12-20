@@ -1,4 +1,3 @@
-export RUSTFLAGS := "-Znext-solver=coherence"
 run:
     cargo run --features "debug"
 run_tracy:

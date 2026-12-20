@@ -187,7 +187,7 @@ pub fn add_near_to_hand(
     mut commands: Commands,
     spatial: Spatial,
 ) {
-    let mut set = HashSet::<Entity, FxBuildHasher>::default();
+    let mut set = HashSet::<_, FxBuildHasher>::default();
     for hand in hands {
         set.clear();
         spatial

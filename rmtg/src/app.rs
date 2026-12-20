@@ -34,7 +34,7 @@ use crate::spatial::{Cursor, update_cursor};
 use crate::startup::{spawn_objects, startup};
 use crate::ui::alt_menu::{RotateUi, on_ui_rotate, update_alt_menu};
 use crate::ui::esc_menu::toggle_esc_menu;
-use crate::ui::hand::update_hand_ui_height;
+use crate::ui::hand::{move_hand_ui, update_hand_ui, update_hand_ui_height};
 use crate::ui::menu::Menu;
 use crate::ui::moxfield::startup_moxfield;
 use crate::ui::right_click::trigger_right_click_menu;
@@ -186,7 +186,6 @@ pub fn app_run() -> AppExit {
         Update,
         (
             (update_focus, toggle_esc_menu, activate_side_menu).chain(),
-            update_hand_ui_height,
             on_side_delayed_hover,
             move_cards_out,
             move_cards_in,
@@ -212,7 +211,14 @@ pub fn app_run() -> AppExit {
                     trigger_tap,
                     trigger_flip,
                     trigger_transform,
-                    (add_near_to_hand, update_hand).chain(),
+                    (
+                        add_near_to_hand,
+                        update_hand,
+                        update_hand_ui_height,
+                        update_hand_ui,
+                        move_hand_ui,
+                    )
+                        .chain(),
                 ),
             )
                 .chain(),
