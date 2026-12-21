@@ -4,8 +4,9 @@ use crate::focus::Hover;
 use crate::net::{Peer, Peers};
 use crate::pile::{ImageCard, Pile};
 use crate::{IMAGE_HEIGHT, IMAGE_WIDTH};
-use bevy::prelude::{Color, Visibility};
-use bevy::ui::{BackgroundColor, Node, Val, ZIndex};
+use bevy::prelude::Visibility;
+use bevy::ui::{GlobalZIndex, Node, PositionType, Val, ZIndex};
+use bevy::window::Window;
 use bevy_ecs::bundle::Bundle;
 use bevy_ecs::component::Component;
 use bevy_ecs::entity::{Entity, EntityHashSet};
@@ -14,8 +15,8 @@ use bevy_ecs::query::With;
 use bevy_ecs::system::{Commands, Query, Res, Single};
 use bevy_query_fn_macro::query_fn;
 use importer::card::Handles;
-const NAME_HEIGHT: f32 = HEIGHT / 10.0;
-const HAND_OVERLAP: usize = 2;
+const NAME_HEIGHT: f32 = 0.125;
+const HAND_OVERLAP: usize = 6;
 const WIDTH: f32 = 50.0;
 const HEIGHT: f32 = (IMAGE_HEIGHT / IMAGE_WIDTH) * WIDTH / HAND_OVERLAP as f32;
 #[derive(Component, Default)]
@@ -31,14 +32,14 @@ impl HandUi {
         (
             Self::default(),
             Visibility::Visible,
-            BackgroundColor(Color::srgba_u8(0, 0, 0, 32)),
             Node {
                 width: Val::Percent(WIDTH),
                 height: Val::Percent(HEIGHT),
                 left: Val::Percent(50.0 - WIDTH / 2.0),
-                top: Val::Percent(100.0 - NAME_HEIGHT),
+                top: Val::Percent(100.0 - HEIGHT * NAME_HEIGHT),
                 ..Node::default()
             },
+            GlobalZIndex(1),
         )
     }
 }
@@ -47,14 +48,17 @@ pub fn update_hand_ui_height(
     mut hand: Single<(Entity, &mut Node), With<HandUi>>,
     parents: Query<&ChildOf>,
     hover: Hover,
+    window: Single<&Window>,
 ) {
+    let aspect = window.width() / window.height();
     if hover.get() == Some(hand.entity)
         || hover.get().and_then(|e| parents.get(e).map(|c| c.0).ok()) == Some(hand.entity)
     {
-        hand.node.top = Val::Percent(100.0 - HEIGHT);
+        hand.node.top = Val::Percent(100.0 - HEIGHT * aspect);
     } else {
-        hand.node.top = Val::Percent(100.0 - NAME_HEIGHT);
+        hand.node.top = Val::Percent(100.0 - HEIGHT * NAME_HEIGHT * aspect);
     }
+    hand.node.height = Val::Percent(HEIGHT * aspect);
 }
 #[query_fn]
 pub fn update_hand_ui(
@@ -87,7 +91,12 @@ pub fn update_hand_ui(
                 let card = pile.first();
                 parent.spawn((
                     HandUiCard { entity },
-                    Node { ..Node::default() },
+                    Node {
+                        height: Val::Percent(100.0),
+                        width: Val::Percent(100.0 / HAND_OVERLAP as f32),
+                        position_type: PositionType::Absolute,
+                        ..Node::default()
+                    },
                     ImageCard {
                         id: card.data.id,
                         quality: card.quality,
@@ -101,7 +110,27 @@ pub fn update_hand_ui(
             }
         });
         hand.hand_ui.children.clone_from(&hand_obj.hand.children);
+    } else if hand.hand_ui.children != hand_obj.hand.children {
+        hand.hand_ui.children.clone_from(&hand_obj.hand.children);
     }
 }
+fn to_pos(total: usize, current: usize) -> f32 {
+    let card_width = 1.0 / HAND_OVERLAP as f32;
+    if total > HAND_OVERLAP {
+        let p = current as f32 / (total - 1) as f32 - 0.5;
+        return 0.5 + p * (HAND_OVERLAP - 1) as f32 * card_width - card_width / 2.0;
+    }
+    0.5 + (current as f32 - total as f32 / 2.0) * card_width
+}
 #[query_fn]
-pub fn move_hand_ui(hand: Single<(Entity, &mut Node), With<HandUi>>) {}
+pub fn move_hand_ui(hand: Single<&HandUi>, cards: Query<(&HandUiCard, &mut Node, &mut ZIndex)>) {
+    for mut card in cards {
+        let pos = hand
+            .children
+            .iter()
+            .position(|&e| e == card.hand_ui_card.entity)
+            .unwrap();
+        card.z_index.0 = i32::try_from(pos).unwrap();
+        card.node.left = Val::Percent(100.0 * to_pos(hand.children.len(), pos));
+    }
+}
