@@ -1,11 +1,15 @@
 use crate::assets::AssetManager;
+use crate::drag::Dragging;
 use crate::events::hand::Hand;
+use crate::events::hover::{AddHover, HoveredObject};
+use crate::events::move_up::MoveUp;
 use crate::focus::Hover;
 use crate::net::{Peer, Peers};
 use crate::pile::{ImageCard, Pile};
-use crate::{IMAGE_HEIGHT, IMAGE_WIDTH, PLAYER};
+use crate::spatial::Spatial;
+use crate::{CARD_WIDTH, IMAGE_HEIGHT, IMAGE_WIDTH, PLAYER};
 use bevy::picking::hover::Hovered;
-use bevy::prelude::Visibility;
+use bevy::prelude::{Transform, Visibility};
 use bevy::ui::{
     BackgroundColor, GlobalZIndex, Node, PositionType, Pressed, RelativeCursorPosition, Val, ZIndex,
 };
@@ -191,6 +195,9 @@ pub fn on_hand_pressed(event: On<Add<Pressed>>, mut commands: Commands) {
         .insert((HandHold, BackgroundColor(PLAYER[0])));
 }
 pub fn on_hand_unpressed(event: On<Remove<Pressed>>, mut commands: Commands) {
+    if event.trigger().new_archetype.is_none() {
+        return;
+    }
     commands
         .entity(event.entity)
         .remove::<(HandHold, BackgroundColor)>();
@@ -198,17 +205,18 @@ pub fn on_hand_unpressed(event: On<Remove<Pressed>>, mut commands: Commands) {
 #[query_fn]
 pub fn move_card_hand_ui(
     mut hands: Query<(&mut Hand, &Peer)>,
-    card: Single<(&HandUiCard, &RelativeCursorPosition), With<HandHold>>,
+    hand_ui: Single<&HandUi>,
+    card: Single<(&HandUiCard, &RelativeCursorPosition, Entity), With<HandHold>>,
+    mut transforms: Query<&mut Transform, With<Pile>>,
     peers: Res<Peers>,
     mut wait: Local<bool>,
+    mut commands: Commands,
+    spatial: Spatial,
 ) {
     *wait = !*wait;
     if *wait {
         return;
     }
-    let Some(pos) = card.relative_cursor_position.normalized else {
-        return;
-    };
     let mut hand = hands
         .iter_mut()
         .find(|h| *h.peer == peers.my_id.unwrap_or_default())
@@ -219,10 +227,27 @@ pub fn move_card_hand_ui(
         .iter()
         .position(|&e| e == card.hand_ui_card.entity)
         .unwrap();
-    let delta = pos.x / HAND_OVERLAP as f32;
-    let card_pos = to_pos(hand.hand.children.len(), card_index);
-    let new_index = get_pos(hand.hand.children.len(), delta + card_pos);
-    if card_index != new_index {
-        hand.hand.children.swap(card_index, new_index);
+    if hand_ui.full {
+        let Some(pos) = card.relative_cursor_position.normalized else {
+            return;
+        };
+        let delta = pos.x / HAND_OVERLAP as f32;
+        let card_pos = to_pos(hand.hand.children.len(), card_index);
+        let new_index = get_pos(hand.hand.children.len(), delta + card_pos);
+        if card_index != new_index {
+            hand.hand.children.swap(card_index, new_index);
+        }
+    } else {
+        let Some((_, _, mut pos)) = spatial.ray() else {
+            return;
+        };
+        pos.y += CARD_WIDTH;
+        let ent = hand.hand.children[card_index];
+        let mut transform = transforms.get_mut(ent).unwrap();
+        transform.translation = pos;
+        commands.trigger(AddHover::new(ent, HoveredObject { held: false }));
+        commands.entity(ent).insert(Dragging { pos });
+        commands.trigger(MoveUp::new(ent));
+        commands.entity(card.entity).remove::<Pressed>();
     }
 }
