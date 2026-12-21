@@ -34,7 +34,9 @@ use crate::spatial::{Cursor, update_cursor};
 use crate::startup::{spawn_objects, startup};
 use crate::ui::alt_menu::{RotateUi, on_ui_rotate, update_alt_menu};
 use crate::ui::esc_menu::toggle_esc_menu;
-use crate::ui::hand::{move_card_hand_ui, set_card_hand_ui, update_hand_ui, update_hand_ui_height};
+use crate::ui::hand::{
+    add_to_hand_ui, move_card_hand_ui, set_card_hand_ui, update_hand_ui, update_hand_ui_height,
+};
 use crate::ui::menu::Menu;
 use crate::ui::moxfield::startup_moxfield;
 use crate::ui::right_click::trigger_right_click_menu;
@@ -207,7 +209,6 @@ pub fn app_run() -> AppExit {
                         .chain(),
                     life_counter_button,
                     do_delete,
-                    (drag, update_draw).chain(),
                     update_clone,
                     update_scale,
                     trigger_tap,
@@ -219,6 +220,8 @@ pub fn app_run() -> AppExit {
                         update_hand_ui_height,
                         update_hand_ui,
                         set_card_hand_ui,
+                        add_to_hand_ui,
+                        (drag, update_draw).chain(),
                     )
                         .chain(),
                 ),

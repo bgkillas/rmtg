@@ -8,8 +8,9 @@ use crate::net::{Peer, Peers};
 use crate::pile::{ImageCard, Pile};
 use crate::spatial::Spatial;
 use crate::{CARD_WIDTH, IMAGE_HEIGHT, IMAGE_WIDTH, PLAYER};
+use bevy::input::ButtonInput;
 use bevy::picking::hover::Hovered;
-use bevy::prelude::{Transform, Visibility};
+use bevy::prelude::{MouseButton, Transform, Visibility};
 use bevy::ui::{
     BackgroundColor, GlobalZIndex, Node, PositionType, Pressed, RelativeCursorPosition, Val, ZIndex,
 };
@@ -24,7 +25,7 @@ use bevy_ecs::observer::On;
 use bevy_ecs::query::With;
 use bevy_ecs::system::{Commands, Local, Query, Res, Single};
 use bevy_query_fn_macro::query_fn;
-use importer::card::Handles;
+use importer::card::{Handles, SubCard};
 
 const NAME_HEIGHT: f32 = 0.125;
 const HAND_OVERLAP: usize = 6;
@@ -105,36 +106,38 @@ pub fn update_hand_ui(
         commands.entity(hand.entity).with_children(|parent| {
             for &entity in hand_obj_hash.difference(&hand_hash) {
                 let pile = piles.get(entity).unwrap();
-                let card = pile.first();
-                parent.spawn((
-                    HandUiCard { entity },
-                    Node {
-                        height: Val::Percent(100.0),
-                        width: Val::Percent(100.0 / HAND_OVERLAP as f32),
-                        position_type: PositionType::Absolute,
-                        ..Node::default()
-                    },
-                    ImageCard {
-                        id: card.data.id,
-                        quality: card.quality,
-                        transformed: card.attributes.transformed,
-                        back_handle: card.back_handles().map(Handles::image),
-                        global_id: card.global_id,
-                    },
-                    card.image_node(assets.card.back_image.clone()),
-                    ZIndex(0),
-                    Button,
-                    Hovered::default(),
-                    RelativeCursorPosition::default(),
-                    observe(on_hand_pressed),
-                    observe(on_hand_unpressed),
-                ));
+                parent.spawn(hand_ui_card_bundle(entity, pile.first(), &assets));
             }
         });
         hand.hand_ui.children.clone_from(&hand_obj.hand.children);
     } else if hand.hand_ui.children != hand_obj.hand.children {
         hand.hand_ui.children.clone_from(&hand_obj.hand.children);
     }
+}
+fn hand_ui_card_bundle(entity: Entity, card: &SubCard, assets: &AssetManager) -> impl Bundle {
+    (
+        HandUiCard { entity },
+        Node {
+            height: Val::Percent(100.0),
+            width: Val::Percent(100.0 / HAND_OVERLAP as f32),
+            position_type: PositionType::Absolute,
+            ..Node::default()
+        },
+        ImageCard {
+            id: card.data.id,
+            quality: card.quality,
+            transformed: card.attributes.transformed,
+            back_handle: card.back_handles().map(Handles::image),
+            global_id: card.global_id,
+        },
+        card.image_node(assets.card.back_image.clone()),
+        ZIndex(0),
+        Button,
+        Hovered::default(),
+        RelativeCursorPosition::default(),
+        observe(on_hand_pressed),
+        observe(on_hand_unpressed),
+    )
 }
 fn to_pos(total: usize, current: usize) -> f32 {
     let card_width = 1.0 / HAND_OVERLAP as f32;
@@ -250,4 +253,35 @@ pub fn move_card_hand_ui(
         commands.trigger(MoveUp::new(ent));
         commands.entity(card.entity).remove::<Pressed>();
     }
+}
+#[query_fn]
+pub fn add_to_hand_ui(
+    hovered: Single<(Entity, &Pile), With<HoveredObject>>,
+    mouse: Res<ButtonInput<MouseButton>>,
+    mut hand_ui: Single<(&mut HandUi, &RelativeCursorPosition, Entity)>,
+    mut hands: Query<(&mut Hand, &Peer)>,
+    peers: Res<Peers>,
+    assets: AssetManager,
+    mut commands: Commands,
+) {
+    if hovered.pile.len() != 1 || !mouse.pressed(MouseButton::Left) || !hand_ui.hand_ui.full {
+        return;
+    }
+    let Some(pos) = hand_ui.relative_cursor_position.normalized else {
+        return;
+    };
+    let mut hand = hands
+        .iter_mut()
+        .find(|h| *h.peer == peers.my_id.unwrap_or_default())
+        .unwrap();
+    let card_pos = get_pos(hand_ui.hand_ui.children.len() + 1, 0.5 + pos.x);
+    hand.hand.children.insert(card_pos, hovered.entity);
+    commands.entity(hand_ui.entity).with_children(|p| {
+        p.spawn((
+            hand_ui_card_bundle(hovered.entity, hovered.pile.first(), &assets),
+            HandHold,
+            BackgroundColor(PLAYER[0]),
+        ));
+        hand_ui.hand_ui.children.insert(card_pos, hovered.entity);
+    });
 }

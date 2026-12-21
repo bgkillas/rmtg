@@ -136,7 +136,14 @@ pub fn activate_side_menu(
     spatial: Spatial,
     hover: Hover,
     cards: Query<Entity, With<Pile>>,
+    mouse: Res<ButtonInput<MouseButton>>,
+    side_hold: Option<Single<Entity, With<SideHold>>>,
 ) {
+    if mouse.just_released(MouseButton::Left)
+        && let Some(ent) = side_hold
+    {
+        commands.entity(*ent).remove::<Pressed>();
+    }
     if keybinds.just_pressed(Keybind::Search) && hover.get().is_none() {
         let Some((hit, _, _)) = spatial.ray() else {
             return;
@@ -298,11 +305,16 @@ pub fn move_cards_in(
     let Some(ent) = hover.get() else {
         return;
     };
-    let Ok(entry) = entries.get(ent) else {
-        return;
-    };
     let pile_entity = search_list.search_list.list.unwrap();
     let mut pile = piles.get_mut(pile_entity).unwrap();
+    let Some(entry) = entries
+        .get(ent)
+        .ok()
+        .map(|e| e.entry)
+        .or((ent == search_list.entity).then_some(pile.len()))
+    else {
+        return;
+    };
     let card = hovered.pile.pop();
     commands.entity(hovered.entity).despawn();
     commands.entity(search_list.entity).with_child((
@@ -316,7 +328,7 @@ pub fn move_cards_in(
         SideHold,
     ));
     commands.trigger(Repaint::new(pile_entity));
-    pile.insert(entry.entry, card);
+    pile.insert(entry, card);
 }
 #[query_fn]
 pub fn on_remove_side_menu(

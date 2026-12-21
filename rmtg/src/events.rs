@@ -32,6 +32,7 @@ use crate::ui::right_click::{
 use crate::ui::save_state_slider::on_set_slider_ui;
 use crate::ui::side::{on_new_search, on_remove_side_menu, on_repaint_side_menu, on_side_set_menu};
 use bevy::app::App;
+
 pub mod clipboard;
 pub mod clone;
 pub mod delete;
