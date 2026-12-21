@@ -4,7 +4,6 @@ use crate::focus::Hover;
 use crate::net::{Peer, Peers};
 use crate::pile::{ImageCard, Pile};
 use crate::{IMAGE_HEIGHT, IMAGE_WIDTH, PLAYER};
-use bevy::math::Vec2;
 use bevy::picking::hover::Hovered;
 use bevy::prelude::Visibility;
 use bevy::ui::{
@@ -18,7 +17,8 @@ use bevy_ecs::entity::{Entity, EntityHashSet};
 use bevy_ecs::hierarchy::{ChildOf, Children};
 use bevy_ecs::lifecycle::{Add, Remove};
 use bevy_ecs::observer::On;
-use bevy_ecs::system::{Commands, Query, Res, Single};
+use bevy_ecs::query::With;
+use bevy_ecs::system::{Commands, Local, Query, Res, Single};
 use bevy_query_fn_macro::query_fn;
 use importer::card::Handles;
 
@@ -36,9 +36,7 @@ pub struct HandUiCard {
     pub entity: Entity,
 }
 #[derive(Component)]
-pub struct HandHold {
-    pub pos: Vec2,
-}
+pub struct HandHold;
 impl HandUi {
     pub fn bundle() -> impl Bundle {
         (
@@ -145,11 +143,13 @@ fn to_pos(total: usize, current: usize) -> f32 {
 fn get_pos(total: usize, x: f32) -> usize {
     let card_width = 1.0 / HAND_OVERLAP as f32;
     if total > HAND_OVERLAP {
-        return (((x - 0.5 + card_width / 2.0) / ((HAND_OVERLAP - 1) as f32 * card_width) + 0.5)
+        (((x - 0.5 + card_width / 2.0) / ((HAND_OVERLAP - 1) as f32 * card_width) + 0.5)
             * (total - 1) as f32)
-            .round() as usize;
+            .round() as usize
+    } else {
+        ((x - 0.5) / card_width + total as f32 / 2.0).round() as usize
     }
-    ((x - 0.5) / card_width + total as f32 / 2.0).round() as usize
+    .min(total - 1)
 }
 #[query_fn]
 pub fn set_card_hand_ui(
@@ -182,17 +182,10 @@ pub fn set_card_hand_ui(
         card.node.left = Val::Percent(100.0 * to_pos(hand.hand_ui.children.len(), pos));
     }
 }
-pub fn on_hand_pressed(
-    event: On<Add<Pressed>>,
-    mut commands: Commands,
-    rel: Query<&RelativeCursorPosition>,
-) {
-    commands.entity(event.entity).insert((
-        HandHold {
-            pos: rel.get(event.entity).unwrap().normalized.unwrap(),
-        },
-        BackgroundColor(PLAYER[0]),
-    ));
+pub fn on_hand_pressed(event: On<Add<Pressed>>, mut commands: Commands) {
+    commands
+        .entity(event.entity)
+        .insert((HandHold, BackgroundColor(PLAYER[0])));
 }
 pub fn on_hand_unpressed(event: On<Remove<Pressed>>, mut commands: Commands) {
     commands
@@ -201,11 +194,32 @@ pub fn on_hand_unpressed(event: On<Remove<Pressed>>, mut commands: Commands) {
 }
 #[query_fn]
 pub fn move_card_hand_ui(
-    hand: Single<&HandUi>,
-    card: Single<(&HandHold, &HandUiCard, &RelativeCursorPosition)>,
+    mut hands: Query<(&mut Hand, &Peer)>,
+    card: Single<(&HandUiCard, &RelativeCursorPosition), With<HandHold>>,
+    peers: Res<Peers>,
+    mut wait: Local<bool>,
 ) {
+    *wait = !*wait;
+    if *wait {
+        return;
+    }
     let Some(pos) = card.relative_cursor_position.normalized else {
         return;
     };
-    let delta = (pos - card.hand_hold.pos).x / HAND_OVERLAP as f32;
+    let mut hand = hands
+        .iter_mut()
+        .find(|h| *h.peer == peers.my_id.unwrap_or_default())
+        .unwrap();
+    let card_index = hand
+        .hand
+        .children
+        .iter()
+        .position(|&e| e == card.hand_ui_card.entity)
+        .unwrap();
+    let delta = pos.x / HAND_OVERLAP as f32;
+    let card_pos = to_pos(hand.hand.children.len(), card_index);
+    let new_index = get_pos(hand.hand.children.len(), delta + card_pos);
+    if card_index != new_index {
+        hand.hand.children.swap(card_index, new_index);
+    }
 }

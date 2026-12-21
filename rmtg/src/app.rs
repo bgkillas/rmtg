@@ -217,7 +217,6 @@ pub fn app_run() -> AppExit {
                         update_hand_ui_height,
                         update_hand_ui,
                         set_card_hand_ui,
-                        move_card_hand_ui,
                     )
                         .chain(),
                 ),
@@ -233,7 +232,13 @@ pub fn app_run() -> AppExit {
     app.add_systems(
         PostUpdate,
         (
-            (scroll, scroll_to_content_size, on_ui_rotate).after(UiSystems::Layout),
+            (
+                scroll,
+                scroll_to_content_size,
+                on_ui_rotate,
+                move_card_hand_ui,
+            )
+                .after(UiSystems::Layout),
             update_save_states,
         ),
     );
