@@ -216,11 +216,11 @@ pub fn app_run() -> AppExit {
                     trigger_transform,
                     (
                         add_near_to_hand,
+                        add_to_hand_ui,
                         update_hand,
                         update_hand_ui_height,
                         update_hand_ui,
                         set_card_hand_ui,
-                        add_to_hand_ui,
                         (drag, update_draw).chain(),
                     )
                         .chain(),

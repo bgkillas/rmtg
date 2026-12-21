@@ -305,7 +305,9 @@ pub fn move_cards_in(
     let Some(ent) = hover.get() else {
         return;
     };
-    let pile_entity = search_list.search_list.list.unwrap();
+    let Some(pile_entity) = search_list.search_list.list else {
+        return;
+    };
     let mut pile = piles.get_mut(pile_entity).unwrap();
     let Some(entry) = entries
         .get(ent)

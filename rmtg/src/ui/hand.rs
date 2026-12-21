@@ -1,7 +1,7 @@
 use crate::assets::AssetManager;
 use crate::drag::Dragging;
-use crate::events::hand::Hand;
-use crate::events::hover::{AddHover, HoveredObject};
+use crate::events::hand::{Hand, InHand};
+use crate::events::hover::{AddHover, HoveredObject, RemoveHover};
 use crate::events::move_up::MoveUp;
 use crate::focus::Hover;
 use crate::net::{Peer, Peers};
@@ -215,7 +215,11 @@ pub fn move_card_hand_ui(
     mut wait: Local<bool>,
     mut commands: Commands,
     spatial: Spatial,
+    mouse: Res<ButtonInput<MouseButton>>,
 ) {
+    if mouse.just_released(MouseButton::Left) {
+        commands.entity(card.entity).remove::<Pressed>();
+    }
     *wait = !*wait;
     if *wait {
         return;
@@ -276,12 +280,20 @@ pub fn add_to_hand_ui(
         .unwrap();
     let card_pos = get_pos(hand_ui.hand_ui.children.len() + 1, 0.5 + pos.x);
     hand.hand.children.insert(card_pos, hovered.entity);
+    commands.trigger(RemoveHover::new(hovered.entity));
+    commands
+        .entity(hovered.entity)
+        .remove::<Dragging>()
+        .insert(InHand {
+            peer: peers.my_id.unwrap_or_default(),
+        });
     commands.entity(hand_ui.entity).with_children(|p| {
-        p.spawn((
-            hand_ui_card_bundle(hovered.entity, hovered.pile.first(), &assets),
-            HandHold,
-            BackgroundColor(PLAYER[0]),
-        ));
+        p.spawn(hand_ui_card_bundle(
+            hovered.entity,
+            hovered.pile.first(),
+            &assets,
+        ))
+        .insert(Pressed);
         hand_ui.hand_ui.children.insert(card_pos, hovered.entity);
     });
 }
