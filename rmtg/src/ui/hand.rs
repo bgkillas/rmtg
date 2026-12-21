@@ -3,18 +3,25 @@ use crate::events::hand::Hand;
 use crate::focus::Hover;
 use crate::net::{Peer, Peers};
 use crate::pile::{ImageCard, Pile};
-use crate::{IMAGE_HEIGHT, IMAGE_WIDTH};
+use crate::{IMAGE_HEIGHT, IMAGE_WIDTH, PLAYER};
+use bevy::math::Vec2;
+use bevy::picking::hover::Hovered;
 use bevy::prelude::Visibility;
-use bevy::ui::{GlobalZIndex, Node, PositionType, Val, ZIndex};
+use bevy::ui::{
+    BackgroundColor, GlobalZIndex, Node, PositionType, Pressed, RelativeCursorPosition, Val, ZIndex,
+};
+use bevy::ui_widgets::{Button, observe};
 use bevy::window::Window;
 use bevy_ecs::bundle::Bundle;
 use bevy_ecs::component::Component;
 use bevy_ecs::entity::{Entity, EntityHashSet};
 use bevy_ecs::hierarchy::{ChildOf, Children};
-use bevy_ecs::query::With;
+use bevy_ecs::lifecycle::{Add, Remove};
+use bevy_ecs::observer::On;
 use bevy_ecs::system::{Commands, Query, Res, Single};
 use bevy_query_fn_macro::query_fn;
 use importer::card::Handles;
+
 const NAME_HEIGHT: f32 = 0.125;
 const HAND_OVERLAP: usize = 6;
 const WIDTH: f32 = 50.0;
@@ -22,10 +29,15 @@ const HEIGHT: f32 = (IMAGE_HEIGHT / IMAGE_WIDTH) * WIDTH / HAND_OVERLAP as f32;
 #[derive(Component, Default)]
 pub struct HandUi {
     pub children: Vec<Entity>,
+    pub full: bool,
 }
 #[derive(Component)]
 pub struct HandUiCard {
     pub entity: Entity,
+}
+#[derive(Component)]
+pub struct HandHold {
+    pub pos: Vec2,
 }
 impl HandUi {
     pub fn bundle() -> impl Bundle {
@@ -40,12 +52,13 @@ impl HandUi {
                 ..Node::default()
             },
             GlobalZIndex(1),
+            RelativeCursorPosition::default(),
         )
     }
 }
 #[query_fn]
 pub fn update_hand_ui_height(
-    mut hand: Single<(Entity, &mut Node), With<HandUi>>,
+    mut hand: Single<(Entity, &mut Node, &mut HandUi)>,
     parents: Query<&ChildOf>,
     hover: Hover,
     window: Single<&Window>,
@@ -55,8 +68,10 @@ pub fn update_hand_ui_height(
         || hover.get().and_then(|e| parents.get(e).map(|c| c.0).ok()) == Some(hand.entity)
     {
         hand.node.top = Val::Percent(100.0 - HEIGHT * aspect);
+        hand.hand_ui.full = true;
     } else {
         hand.node.top = Val::Percent(100.0 - HEIGHT * NAME_HEIGHT * aspect);
+        hand.hand_ui.full = false;
     }
     hand.node.height = Val::Percent(HEIGHT * aspect);
 }
@@ -104,8 +119,13 @@ pub fn update_hand_ui(
                         back_handle: card.back_handles().map(Handles::image),
                         global_id: card.global_id,
                     },
-                    ZIndex(0),
                     card.image_node(assets.card.back_image.clone()),
+                    ZIndex(0),
+                    Button,
+                    Hovered::default(),
+                    RelativeCursorPosition::default(),
+                    observe(on_hand_pressed),
+                    observe(on_hand_unpressed),
                 ));
             }
         });
@@ -122,15 +142,70 @@ fn to_pos(total: usize, current: usize) -> f32 {
     }
     0.5 + (current as f32 - total as f32 / 2.0) * card_width
 }
+fn get_pos(total: usize, x: f32) -> usize {
+    let card_width = 1.0 / HAND_OVERLAP as f32;
+    if total > HAND_OVERLAP {
+        return (((x - 0.5 + card_width / 2.0) / ((HAND_OVERLAP - 1) as f32 * card_width) + 0.5)
+            * (total - 1) as f32)
+            .round() as usize;
+    }
+    ((x - 0.5) / card_width + total as f32 / 2.0).round() as usize
+}
 #[query_fn]
-pub fn move_hand_ui(hand: Single<&HandUi>, cards: Query<(&HandUiCard, &mut Node, &mut ZIndex)>) {
+pub fn set_card_hand_ui(
+    hand: Single<(&HandUi, &RelativeCursorPosition)>,
+    cards: Query<(&HandUiCard, &mut Node, &mut ZIndex, &Hovered)>,
+) {
+    let to_hover = hand
+        .relative_cursor_position
+        .normalized
+        .map(|f| f + 0.5)
+        .filter(|&f| f.x >= 0.0 && hand.hand_ui.full)
+        .map(|f| {
+            get_pos(
+                hand.hand_ui.children.len(),
+                f.x - 1.0 / (2.0 * HAND_OVERLAP as f32),
+            )
+        });
     for mut card in cards {
         let pos = hand
+            .hand_ui
             .children
             .iter()
             .position(|&e| e == card.hand_ui_card.entity)
             .unwrap();
-        card.z_index.0 = i32::try_from(pos).unwrap();
-        card.node.left = Val::Percent(100.0 * to_pos(hand.children.len(), pos));
+        card.z_index.0 = if to_hover == Some(pos) {
+            i32::MAX
+        } else {
+            i32::try_from(pos).unwrap()
+        };
+        card.node.left = Val::Percent(100.0 * to_pos(hand.hand_ui.children.len(), pos));
     }
+}
+pub fn on_hand_pressed(
+    event: On<Add<Pressed>>,
+    mut commands: Commands,
+    rel: Query<&RelativeCursorPosition>,
+) {
+    commands.entity(event.entity).insert((
+        HandHold {
+            pos: rel.get(event.entity).unwrap().normalized.unwrap(),
+        },
+        BackgroundColor(PLAYER[0]),
+    ));
+}
+pub fn on_hand_unpressed(event: On<Remove<Pressed>>, mut commands: Commands) {
+    commands
+        .entity(event.entity)
+        .remove::<(HandHold, BackgroundColor)>();
+}
+#[query_fn]
+pub fn move_card_hand_ui(
+    hand: Single<&HandUi>,
+    card: Single<(&HandHold, &HandUiCard, &RelativeCursorPosition)>,
+) {
+    let Some(pos) = card.relative_cursor_position.normalized else {
+        return;
+    };
+    let delta = (pos - card.hand_hold.pos).x / HAND_OVERLAP as f32;
 }

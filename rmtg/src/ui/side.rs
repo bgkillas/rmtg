@@ -31,7 +31,6 @@ use bevy_ecs::observer::On;
 use bevy_ecs::prelude::Commands;
 use bevy_ecs::query::{With, Without};
 use bevy_ecs::system::{Local, Query, Single};
-use bevy_ecs::world::EntityWorldMut;
 use bevy_query_fn_macro::query_fn;
 use importer::card::Handles;
 #[derive(Component, Debug)]
@@ -204,11 +203,12 @@ fn on_side_pressed(event: On<Add<Pressed>>, mut commands: Commands) {
         .insert((SideHold, BackgroundColor(PLAYER[0])));
 }
 fn on_side_unpressed(event: On<Remove<Pressed>>, mut commands: Commands) {
+    if event.trigger().new_archetype.is_none() {
+        return;
+    }
     commands
         .entity(event.entity)
-        .queue_silenced(|mut c: EntityWorldMut| {
-            c.remove::<(SideHold, BackgroundColor)>();
-        });
+        .remove::<(SideHold, BackgroundColor)>();
 }
 #[derive(Message)]
 pub struct DelayedHoveredMessage {
