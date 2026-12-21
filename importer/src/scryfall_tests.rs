@@ -118,5 +118,5 @@ async fn test_prints() {
         sleep(SLEEP_TIME).await;
         clear_images().await;
     }
-    println!("{}", tmr.elapsed().as_millis(),);
+    println!("{}", tmr.elapsed().as_millis());
 }

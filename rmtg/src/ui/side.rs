@@ -1,5 +1,6 @@
 use crate::assets::AssetManager;
-use crate::events::hover::HoveredObject;
+use crate::drag::Dragging;
+use crate::events::hover::{AddHover, HoveredObject};
 use crate::events::move_up::MoveUp;
 use crate::events::repaint::Repaint;
 use crate::events::scroll::{Scroll, ScrollToContentSize, Scrollable};
@@ -9,7 +10,7 @@ use crate::pile::{ImageCard, Pile};
 use crate::spatial::Spatial;
 use crate::ui::menu::{Menu, SetMenu};
 use crate::ui::text_box::TextSource;
-use crate::{FONT_HEIGHT, PLAYER};
+use crate::{CARD_WIDTH, FONT_HEIGHT, PLAYER};
 use bevy::color::Color;
 use bevy::input::ButtonInput;
 use bevy::picking::hover::Hovered;
@@ -33,6 +34,7 @@ use bevy_ecs::query::{With, Without};
 use bevy_ecs::system::{Local, Query, Single};
 use bevy_query_fn_macro::query_fn;
 use importer::card::Handles;
+
 #[derive(Component, Debug)]
 pub struct SearchList {
     pub list: Option<Entity>,
@@ -258,9 +260,10 @@ pub fn move_cards_out(
     if hover.get().is_some() {
         return;
     }
-    let Some((_, _, pos)) = spatial.ray() else {
+    let Some((_, _, mut pos)) = spatial.ray() else {
         return;
     };
+    pos.y += CARD_WIDTH;
     let pile_entity = search_list.list.unwrap();
     let mut pile = piles.get_mut(pile_entity).unwrap();
     let card = pile.remove(side_hold.entry);
@@ -268,9 +271,10 @@ pub fn move_cards_out(
         .spawn((
             Transform::from_translation(pos),
             Pile::new(vec![card]).bundle(),
-            HoveredObject { held: false },
+            Dragging { pos },
         ))
         .id();
+    commands.trigger(AddHover::new(ent, HoveredObject { held: false }));
     commands.trigger(MoveUp::new(ent));
     if pile.is_empty() {
         commands.entity(pile_entity).despawn();

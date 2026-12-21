@@ -15,14 +15,58 @@ pub struct Keybinds<'w, 's> {
     pub keybinds: ResMut<'w, KeybindsList>,
     pub focus: Focus<'w, 's>,
 }
-pub fn update_keybinds(mut keybind_input: ResMut<ButtonInput<Keybind>>, keybinds: Keybinds) {
+#[derive(Resource, Default)]
+pub struct MenuState {
+    pub state: ButtonInput<Keybind>,
+}
+#[derive(Resource, Default)]
+pub struct FocusState {
+    pub state: ButtonInput<Keybind>,
+}
+fn update_state(is_pressed: bool, state: &mut ButtonInput<Keybind>, keybind: Keybind) {
+    if is_pressed {
+        if state.just_pressed(keybind) {
+            state.clear_just_pressed(keybind);
+        } else {
+            state.press(keybind);
+        }
+    } else if state.just_released(keybind) {
+        state.clear_just_released(keybind);
+    } else {
+        state.release(keybind);
+    }
+}
+pub fn update_keybinds(
+    mut keybind_input: ResMut<ButtonInput<Keybind>>,
+    keybinds: Keybinds,
+    mut menu_state: ResMut<MenuState>,
+    mut focus_state: ResMut<FocusState>,
+) {
     for keybind in EnumSet::all() {
+        update_state(
+            keybinds.keybinds[keybind]
+                .menus
+                .contains(*keybinds.focus.menu),
+            &mut menu_state.state,
+            keybind,
+        );
+        update_state(
+            keybinds.keybinds[keybind].is_locked(&keybinds.focus),
+            &mut focus_state.state,
+            keybind,
+        );
         match (keybinds.pressed(keybind), keybind_input.pressed(keybind)) {
             (true, true) | (false, false) => {
                 keybind_input.clear_just_pressed(keybind);
                 keybind_input.clear_just_released(keybind);
             }
-            (true, false) => keybind_input.press(keybind),
+            (true, false) => {
+                keybind_input.press(keybind);
+                if menu_state.state.just_pressed(keybind) || focus_state.state.just_pressed(keybind)
+                {
+                    keybind_input.clear_just_pressed(keybind);
+                }
+            }
             (false, true) => keybind_input.release(keybind),
         }
     }
@@ -305,15 +349,18 @@ impl Bind {
         self.menus.contains(*focus.menu)
             && self.modifiers_pressed(keyboard)
             && match self.key {
-                Key::KeyCode(key) => {
-                    (!self.lock || !focus.key_lock(EnumSet::all())) && keyboard.pressed(key)
-                }
-                Key::Mouse(button) => {
-                    (!self.lock || !focus.mouse_lock(EnumSet::all())) && mouse.pressed(button)
-                }
+                Key::KeyCode(key) => self.is_locked(focus) && keyboard.pressed(key),
+                Key::Mouse(button) => self.is_locked(focus) && mouse.pressed(button),
                 Key::None => true,
                 Key::Numeric => DIGITS.iter().any(|n| keyboard.pressed(*n)),
             }
+    }
+    pub fn is_locked(&self, focus: &Focus) -> bool {
+        match self.key {
+            Key::KeyCode(_) => !self.lock || !focus.key_lock(EnumSet::all()),
+            Key::Mouse(_) => !self.lock || !focus.mouse_lock(EnumSet::all()),
+            Key::Numeric | Key::None => false,
+        }
     }
 }
 const DIGITS: [KeyCode; 20] = [

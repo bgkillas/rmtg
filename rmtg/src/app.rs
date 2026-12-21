@@ -26,7 +26,7 @@ use crate::events::select_drag::{
 use crate::events::tap::trigger_tap;
 use crate::events::transform::trigger_transform;
 use crate::focus::update_focus;
-use crate::keybinds::{Keybind, KeybindsList, update_keybinds};
+use crate::keybinds::{FocusState, Keybind, KeybindsList, MenuState, update_keybinds};
 use crate::mat::create_mats;
 use crate::net::{Msg, Peers, net_update, receive_message};
 use crate::pile::register_cards;
@@ -160,6 +160,8 @@ pub fn app_run() -> AppExit {
     app.init_resource::<GlobalIdMap>();
     app.init_resource::<ExpectedDamage>();
     app.init_resource::<SaveStates>();
+    app.init_resource::<MenuState>();
+    app.init_resource::<FocusState>();
     app.add_message::<Scroll>();
     app.add_message::<ScrollToContentSize>();
     app.add_message::<DelayPileMerge>();

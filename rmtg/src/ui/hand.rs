@@ -141,6 +141,9 @@ fn to_pos(total: usize, current: usize) -> f32 {
     0.5 + (current as f32 - total as f32 / 2.0) * card_width
 }
 fn get_pos(total: usize, x: f32) -> usize {
+    if total == 0 {
+        return 0;
+    }
     let card_width = 1.0 / HAND_OVERLAP as f32;
     if total > HAND_OVERLAP {
         (((x - 0.5 + card_width / 2.0) / ((HAND_OVERLAP - 1) as f32 * card_width) + 0.5)

@@ -75,9 +75,17 @@ pub fn drag(
     in_hand: Query<&InHand>,
 ) {
     if box_select.is_some() {
+        let Some((_, pos, _)) = spatial.ray() else {
+            return;
+        };
+        *last = pos;
         return;
     }
     if hovered_entities.is_empty() {
+        let Some((_, pos, _)) = spatial.ray() else {
+            return;
+        };
+        *last = pos;
         for ent in last_ents {
             if let Ok(mut query) = velocity.get_mut(ent) {
                 query.y = 0.0;
@@ -120,7 +128,7 @@ pub fn drag(
                             e != hovered.entity && !in_hand.contains(e)
                         })
                         .unwrap_or(0.0);
-                commands.entity(hovered.entity).insert((Dragging { pos },));
+                commands.entity(hovered.entity).insert(Dragging { pos });
                 pos
             } else {
                 continue;
