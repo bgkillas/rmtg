@@ -9,6 +9,7 @@ use crate::shapes::ShapeOutline as _;
 use crate::shapes::drag_outline::DragOutline;
 use crate::spatial::Spatial;
 use crate::startup::wall_aabb;
+use crate::ui::hand::HandUi;
 use avian3d::prelude::{Collider, ColliderAabb};
 use avian3d::spatial_query::SpatialQueryFilter;
 use bevy::asset::Assets;
@@ -23,6 +24,7 @@ use bevy::shape::{Aabb2d, Aabb3d, BoundingVolume as _, IntersectsVolume as _};
 use bevy_ecs::event::Event;
 use bevy_ecs::system::{Res, ResMut, Single};
 use bevy_query_fn_macro::query_fn;
+
 #[derive(Component, Clone)]
 pub struct Owner {
     pub peer: Peer,
@@ -214,6 +216,7 @@ pub fn update_hover(
     spatial: Spatial,
     mut commands: Commands,
     hover: Hover,
+    hand_ui: Single<Entity, With<HandUi>>,
 ) {
     let Some((hit, _, pos)) = spatial.ray() else {
         return;
@@ -238,7 +241,9 @@ pub fn update_hover(
         }
         return;
     }
-    if hover.get().is_some() {
+    if let Some(ent) = hover.get()
+        && *hand_ui != ent
+    {
         return;
     }
     if keybinds.just_pressed(Keybind::HoldSelect) {
