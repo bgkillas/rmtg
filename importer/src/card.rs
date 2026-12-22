@@ -181,12 +181,12 @@ pub struct SubTypes {
     #[bitcode(with = "DataCoder<EnumSet<SubType>>")]
     pub types: EnumSet<SubType>,
 }
-#[derive(Default, Clone, Copy, PartialOrd, Encode, Decode, PartialEq)]
+#[derive(Default, Clone, Copy, Encode, Decode, PartialEq)]
 pub struct Colors {
     #[bitcode(with = "DataCoder<EnumSet<Color>>")]
     pub colors: EnumSet<Color>,
 }
-#[derive(Debug, Encode, Decode, EnumSetType)]
+#[derive(PartialOrd, Debug, Encode, Decode, EnumSetType)]
 pub enum Color {
     White,
     Blue,
@@ -1225,5 +1225,30 @@ impl FromStr for KeyWord {
             "Vigilance" => Self::Vigilance,
             _ => return Err(()),
         })
+    }
+}
+impl PartialOrd for CardInfo {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(
+            self.mana_cost
+                .partial_cmp(&other.mana_cost)?
+                .then(self.colors.partial_cmp(&other.colors)?)
+                .then(self.name.partial_cmp(&other.name)?),
+        )
+    }
+}
+impl PartialOrd for Cost {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        self.total().partial_cmp(&other.total())
+    }
+}
+impl PartialOrd for Colors {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(
+            self.colors
+                .len()
+                .partial_cmp(&other.colors.len())?
+                .then(self.colors.partial_cmp(&other.colors)?),
+        )
     }
 }

@@ -14,6 +14,7 @@ use percent_encoding::{AsciiSet, CONTROLS, utf8_percent_encode};
 use ratelimit::Ratelimiter;
 use reqwest::Client;
 use rustc_hash::FxBuildHasher;
+use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 use std::fmt::{Display, Formatter};
 use std::iter;
@@ -435,6 +436,14 @@ impl SubCard {
             }
             drop(cache);
         }
+        cards.sort_unstable_by(|a, b| {
+            a.as_ref()
+                .and_then(|ca| {
+                    b.as_ref()
+                        .map(|cb| ca.data.front.partial_cmp(&cb.data.front).unwrap())
+                })
+                .unwrap_or(Ordering::Equal)
+        });
         Some(cards)
     }
     pub async fn get_prints(
