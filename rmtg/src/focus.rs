@@ -6,6 +6,7 @@ use bevy::input_focus::{FocusCause, InputFocus};
 use bevy::picking::hover::HoverMap;
 use bevy::prelude::{MouseButton, Res};
 use bevy::ui::Node;
+use bevy::ui_widgets::TextInput;
 use bevy::window::Window;
 use bevy_ecs::entity::Entity;
 use bevy_ecs::query::With;
@@ -60,6 +61,7 @@ pub fn update_focus(
     nodes: Query<(), With<Node>>,
     window: Single<Entity, With<Window>>,
     mouse: Res<ButtonInput<MouseButton>>,
+    text_input: Query<(), With<TextInput>>,
 ) {
     if !mouse.any_just_pressed([
         MouseButton::Left,
@@ -68,6 +70,12 @@ pub fn update_focus(
         MouseButton::Back,
         MouseButton::Forward,
     ]) {
+        if let Some(active) = active_input.get()
+            && hover.get() != Some(active)
+            && !text_input.contains(active)
+        {
+            active_input.set(*window, FocusCause::Navigated);
+        }
         return;
     }
     if let Some(ent) = hover.get()

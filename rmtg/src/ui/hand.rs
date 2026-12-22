@@ -28,7 +28,7 @@ use bevy_query_fn_macro::query_fn;
 use importer::card::{Handles, SubCard};
 
 const NAME_HEIGHT: f32 = 0.125;
-const HAND_OVERLAP: usize = 6;
+const HAND_OVERLAP: usize = 5;
 const WIDTH: f32 = 50.0;
 const HEIGHT: f32 = (IMAGE_HEIGHT / IMAGE_WIDTH) * WIDTH / HAND_OVERLAP as f32;
 #[derive(Component, Default)]
@@ -220,8 +220,8 @@ pub fn move_card_hand_ui(
     if mouse.just_released(MouseButton::Left) {
         commands.entity(card.entity).remove::<Pressed>();
     }
-    *wait = !*wait;
     if *wait {
+        *wait = false;
         return;
     }
     let mut hand = hands
@@ -242,6 +242,7 @@ pub fn move_card_hand_ui(
         let card_pos = to_pos(hand.hand.children.len(), card_index);
         let new_index = get_pos(hand.hand.children.len(), delta + card_pos);
         if card_index != new_index {
+            *wait = true;
             hand.hand.children.swap(card_index, new_index);
         }
     } else {
