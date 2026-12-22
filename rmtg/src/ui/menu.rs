@@ -144,11 +144,7 @@ pub fn on_set_menu(
         Menu::World => *window,
         Menu::Side => {
             *side.visibility = Visibility::Visible;
-            text_input
-                .iter()
-                .find(|q| matches!(q.text_source, TextSource::Search))
-                .unwrap()
-                .entity
+            side.entity
         }
         Menu::Counter => {
             *counter.visibility = Visibility::Visible;
