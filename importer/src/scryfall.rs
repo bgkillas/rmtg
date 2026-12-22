@@ -774,7 +774,7 @@ impl SubCard {
             if type_line.main_type.types.contains(MainType::Battle) {
                 layout = Layout::Side;
             }
-            let has_unique_face = face["image_uris"].is_array();
+            let has_unique_face = !face["image_uris"].is_null();
             let mut keywords = EnumSet::new();
             for keyword_str in get(face, json, "keywords").as_array()? {
                 if let Ok(keyword) = keyword_str.as_str()?.parse() {
