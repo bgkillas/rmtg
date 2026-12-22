@@ -29,6 +29,8 @@ pub struct Hand {
 pub struct InHand {
     pub peer: Peer,
 }
+#[derive(Component, Copy, Clone)]
+pub struct InHandWait;
 pub fn hand_transform(peer: Peer) -> Transform {
     let (rev_x, rev_z) = match peer {
         Peer::Zero => (false, false),
@@ -182,6 +184,7 @@ pub fn update_hand(
 pub fn add_near_to_hand(
     hands: Query<(&Hand, &Peer)>,
     piles: Query<&Pile>,
+    wait: Query<(), With<InHandWait>>,
     mut commands: Commands,
     spatial: Spatial,
 ) {
@@ -203,7 +206,11 @@ pub fn add_near_to_hand(
             });
         for card in &hand.hand.children {
             if !set.contains(card) {
-                commands.entity(*card).remove::<InHand>();
+                if wait.contains(*card) {
+                    commands.entity(*card).remove::<InHandWait>();
+                } else {
+                    commands.entity(*card).remove::<InHand>();
+                }
             }
         }
     }

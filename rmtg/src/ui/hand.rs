@@ -1,7 +1,7 @@
 use crate::assets::AssetManager;
 use crate::drag::Dragging;
-use crate::events::hand::{Hand, InHand};
-use crate::events::hover::{AddHover, HoveredObject, RemoveHover};
+use crate::events::hand::{Hand, InHand, InHandWait};
+use crate::events::hover::{AddHover, HoverableUi, HoveredObject, RemoveHover};
 use crate::events::move_up::MoveUp;
 use crate::focus::Hover;
 use crate::net::{Peer, Peers};
@@ -56,6 +56,7 @@ impl HandUi {
             },
             GlobalZIndex(1),
             RelativeCursorPosition::default(),
+            HoverableUi,
         )
     }
 }
@@ -135,6 +136,7 @@ fn hand_ui_card_bundle(entity: Entity, card: &SubCard, assets: &AssetManager) ->
         Button,
         Hovered::default(),
         RelativeCursorPosition::default(),
+        HoverableUi,
         observe(on_hand_pressed),
         observe(on_hand_unpressed),
     )
@@ -269,25 +271,33 @@ pub fn add_to_hand_ui(
     assets: AssetManager,
     mut commands: Commands,
 ) {
-    if hovered.pile.len() != 1 || !mouse.pressed(MouseButton::Left) || !hand_ui.hand_ui.full {
+    let mut hand = hands
+        .iter_mut()
+        .find(|h| *h.peer == peers.my_id.unwrap_or_default())
+        .unwrap();
+    if hovered.pile.len() != 1
+        || !mouse.pressed(MouseButton::Left)
+        || !hand_ui.hand_ui.full
+        || hand.hand.children != hand_ui.hand_ui.children
+    {
         return;
     }
     let Some(pos) = hand_ui.relative_cursor_position.normalized else {
         return;
     };
-    let mut hand = hands
-        .iter_mut()
-        .find(|h| *h.peer == peers.my_id.unwrap_or_default())
-        .unwrap();
     let card_pos = get_pos(hand_ui.hand_ui.children.len() + 1, 0.5 + pos.x);
     hand.hand.children.insert(card_pos, hovered.entity);
+    hand_ui.hand_ui.children.insert(card_pos, hovered.entity);
     commands.trigger(RemoveHover::new(hovered.entity));
     commands
         .entity(hovered.entity)
         .remove::<Dragging>()
-        .insert(InHand {
-            peer: peers.my_id.unwrap_or_default(),
-        });
+        .insert((
+            InHand {
+                peer: peers.my_id.unwrap_or_default(),
+            },
+            InHandWait,
+        ));
     commands.entity(hand_ui.entity).with_children(|p| {
         p.spawn(hand_ui_card_bundle(
             hovered.entity,
@@ -295,6 +305,5 @@ pub fn add_to_hand_ui(
             &assets,
         ))
         .insert(Pressed);
-        hand_ui.hand_ui.children.insert(card_pos, hovered.entity);
     });
 }

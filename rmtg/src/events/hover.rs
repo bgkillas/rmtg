@@ -9,7 +9,6 @@ use crate::shapes::ShapeOutline as _;
 use crate::shapes::drag_outline::DragOutline;
 use crate::spatial::Spatial;
 use crate::startup::wall_aabb;
-use crate::ui::hand::HandUi;
 use avian3d::prelude::{Collider, ColliderAabb};
 use avian3d::spatial_query::SpatialQueryFilter;
 use bevy::asset::Assets;
@@ -205,6 +204,8 @@ pub fn update_box_select(
 }
 #[derive(Component)]
 pub struct NoBoxSelect;
+#[derive(Component)]
+pub struct HoverableUi;
 #[query_fn]
 pub fn update_hover(
     box_select: Option<Single<(), With<BoxSelect>>>,
@@ -216,8 +217,11 @@ pub fn update_hover(
     spatial: Spatial,
     mut commands: Commands,
     hover: Hover,
-    hand_ui: Single<Entity, With<HandUi>>,
+    hoverable_ui: Query<(), With<HoverableUi>>,
 ) {
+    if hover.get().is_some_and(|e| hoverable_ui.contains(e)) {
+        return;
+    }
     let Some((hit, _, pos)) = spatial.ray() else {
         return;
     };
@@ -241,9 +245,7 @@ pub fn update_hover(
         }
         return;
     }
-    if let Some(ent) = hover.get()
-        && *hand_ui != ent
-    {
+    if hover.get().is_some() {
         return;
     }
     if keybinds.just_pressed(Keybind::HoldSelect) {
