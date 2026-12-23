@@ -121,7 +121,7 @@ fn hand_ui_card_bundle(entity: Entity, card: &SubCard, assets: &AssetManager) ->
             position_type: PositionType::Absolute,
             ..Node::default()
         },
-        ImageCard::from(card),
+        ImageCard::from(card).with_entity(entity),
         card.image_node(assets.card.back_image.clone()),
         ZIndex(0),
         Button,
@@ -316,6 +316,6 @@ pub fn repaint_hand_ui(
         return;
     };
     let pile = piles.get(on.entity).unwrap();
-    *card.image_card = ImageCard::from(pile.first());
+    *card.image_card = ImageCard::from(pile.first()).with_entity(on.entity);
     *card.image_node = pile.first().image_node(assets.card.back_image.clone());
 }

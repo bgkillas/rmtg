@@ -568,6 +568,7 @@ pub struct ImageCard {
     pub transformed: bool,
     pub back_handle: Option<Handle<Image>>,
     pub global_id: Uuid,
+    pub entity: Option<Entity>,
     pub face_layout: Layout,
     pub back_layout: Option<Layout>,
 }
@@ -575,6 +576,11 @@ impl ImageCard {
     pub fn transform(&mut self) {
         self.transformed = !self.transformed;
         mem::swap(&mut self.face_layout, self.back_layout.as_mut().unwrap());
+    }
+    #[must_use]
+    pub fn with_entity(mut self, entity: Entity) -> Self {
+        self.entity = Some(entity);
+        self
     }
 }
 impl From<&SubCard> for ImageCard {
@@ -585,6 +591,7 @@ impl From<&SubCard> for ImageCard {
             transformed: card.attributes.transformed,
             back_handle: card.back_handles().map(Handles::image),
             global_id: card.global_id,
+            entity: None,
             face_layout: card.face().layout,
             back_layout: card.back().map(|c| c.layout),
         }

@@ -182,7 +182,7 @@ pub fn on_new_search(
                     max_width: Val::Percent(100.0 / 3.0),
                     ..Node::default()
                 },
-                ImageCard::from(card),
+                ImageCard::from(card).with_entity(event.entity),
                 SideMenuEntry { entry },
                 Button,
                 Hovered::default(),
@@ -314,7 +314,7 @@ pub fn move_cards_in(
     commands.entity(hovered.entity).despawn();
     commands
         .entity(search_list.entity)
-        .with_child((ImageCard::from(&card), SideHold));
+        .with_child((ImageCard::from(&card).with_entity(pile_entity), SideHold));
     commands.trigger(Repaint::new(pile_entity));
     pile.insert(entry, card);
 }
