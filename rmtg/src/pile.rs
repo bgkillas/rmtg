@@ -19,7 +19,7 @@ use bevy_ecs::system::{Commands, Query, Res, ResMut};
 use bevy_p2p::bitcode::{self, Decode, Encode};
 use bevy_p2p::runtime::Runtime;
 use bevy_query_fn_macro::query_fn;
-use importer::card::{Card, CardIter, CardIterMut, Handles, MaybeHandles, SubCard};
+use importer::card::{Card, CardIter, CardIterMut, Handles, Layout, MaybeHandles, SubCard};
 use importer::scryfall::{CACHE, IMAGES_IN_PROGRESS, IMAGES_TO_PROCESS, Quality};
 use importer::uuid::Uuid;
 use itertools::Either;
@@ -568,6 +568,14 @@ pub struct ImageCard {
     pub transformed: bool,
     pub back_handle: Option<Handle<Image>>,
     pub global_id: Uuid,
+    pub face_layout: Layout,
+    pub back_layout: Option<Layout>,
+}
+impl ImageCard {
+    pub fn transform(&mut self) {
+        self.transformed = !self.transformed;
+        mem::swap(&mut self.face_layout, self.back_layout.as_mut().unwrap());
+    }
 }
 impl From<&SubCard> for ImageCard {
     fn from(card: &SubCard) -> Self {
@@ -577,6 +585,8 @@ impl From<&SubCard> for ImageCard {
             transformed: card.attributes.transformed,
             back_handle: card.back_handles().map(Handles::image),
             global_id: card.global_id,
+            face_layout: card.face().layout,
+            back_layout: card.back().map(|c| c.layout),
         }
     }
 }

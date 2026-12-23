@@ -238,8 +238,7 @@ pub fn app_run() -> AppExit {
         PostUpdate,
         (
             (
-                scroll,
-                scroll_to_content_size,
+                (scroll, scroll_to_content_size).chain(),
                 on_ui_rotate,
                 move_card_hand_ui,
             )

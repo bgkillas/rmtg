@@ -98,12 +98,14 @@ pub fn update_expected_damage(
         for child in counter.children {
             if let Ok(target) = targets.get(*child)
                 && let Ok(pile) = piles.get(target.source)
+                && pile.len() == 1
                 && pile.first().can_be_in_combat()
             {
                 let mut set = EntityHashSet::new();
                 for card_child in children.get(target.source).unwrap() {
                     if let Ok(card_target) = targets.get(*card_child)
                         && let Ok(blocker_pile) = piles.get(card_target.source)
+                        && blocker_pile.len() == 1
                         && blocker_pile.first().can_be_in_combat()
                     {
                         set.insert(card_target.source);
@@ -119,6 +121,7 @@ pub fn update_expected_damage(
         }
     }
 }
+//TODO lifelink
 #[query_fn]
 pub fn on_expected_damage(
     event: On<NewExpectedDamage>,

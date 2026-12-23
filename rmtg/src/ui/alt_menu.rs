@@ -153,4 +153,3 @@ pub fn on_remove_alt_menu(
 ) {
     commands.entity(*ent).despawn();
 }
-//TODO on transform for battles reposition

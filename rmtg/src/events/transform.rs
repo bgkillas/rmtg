@@ -2,7 +2,7 @@ use crate::events::hover::HoveredObject;
 use crate::events::repaint::Repaint;
 use crate::keybinds::Keybind;
 use crate::pile::{FlippedState, ImageCard, Pile};
-use crate::ui::alt_menu::AltMenu;
+use crate::ui::alt_menu::{AltMenu, RotateUi};
 use bevy::input::ButtonInput;
 use bevy::prelude::{ImageNode, Transform};
 use bevy_ecs::entity::Entity;
@@ -21,7 +21,7 @@ pub struct Transformed {
 pub fn trigger_transform(
     hovered: Query<(Entity, &mut Pile, &Transform), With<HoveredObject>>,
     keybinds: Res<ButtonInput<Keybind>>,
-    altmenu: Option<Single<(&mut ImageNode, &mut ImageCard), With<AltMenu>>>,
+    altmenu: Option<Single<(&mut ImageNode, &mut ImageCard, Entity), With<AltMenu>>>,
     mut commands: Commands,
 ) {
     if keybinds.just_pressed(Keybind::Transform) {
@@ -29,6 +29,16 @@ pub fn trigger_transform(
             if let Some(mut back) = mem::take(&mut image.image_card.back_handle) {
                 mem::swap(&mut image.image_node.image, &mut back);
                 image.image_card.back_handle = Some(back);
+                image.image_card.transform();
+                if image.image_card.face_layout.is_side()
+                    != image.image_card.back_layout.unwrap().is_side()
+                {
+                    //TODO not seamless
+                    commands.write_message(RotateUi {
+                        entity: image.entity,
+                        right: image.image_card.face_layout.is_side(),
+                    });
+                }
             }
             return;
         }

@@ -873,7 +873,7 @@ impl SubCard {
     }
     #[must_use]
     pub fn ui_rotated(&self) -> bool {
-        matches!(self.face().layout, Layout::Side)
+        self.face().layout.is_side()
     }
     #[must_use]
     pub fn face_handles(&self) -> Option<Handles> {
@@ -898,6 +898,11 @@ impl SubCard {
         } else {
             &self.back_handles
         }
+    }
+}
+impl Layout {
+    pub fn is_side(self) -> bool {
+        matches!(self, Layout::Side)
     }
 }
 impl CardInfo {
