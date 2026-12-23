@@ -33,7 +33,6 @@ use bevy_ecs::prelude::Commands;
 use bevy_ecs::query::{With, Without};
 use bevy_ecs::system::{Local, Query, Single};
 use bevy_query_fn_macro::query_fn;
-use importer::card::Handles;
 
 #[derive(Component, Debug)]
 pub struct SearchList {
@@ -183,13 +182,7 @@ pub fn on_new_search(
                     max_width: Val::Percent(100.0 / 3.0),
                     ..Node::default()
                 },
-                ImageCard {
-                    id: card.data.id,
-                    quality: card.quality,
-                    transformed: card.attributes.transformed,
-                    back_handle: card.back_handles().map(Handles::image),
-                    global_id: card.global_id,
-                },
+                ImageCard::from(card),
                 SideMenuEntry { entry },
                 Button,
                 Hovered::default(),
@@ -319,16 +312,9 @@ pub fn move_cards_in(
     };
     let card = hovered.pile.pop();
     commands.entity(hovered.entity).despawn();
-    commands.entity(search_list.entity).with_child((
-        ImageCard {
-            id: card.data.id,
-            quality: card.quality,
-            transformed: card.attributes.transformed,
-            back_handle: card.back_handles().map(Handles::image),
-            global_id: card.global_id,
-        },
-        SideHold,
-    ));
+    commands
+        .entity(search_list.entity)
+        .with_child((ImageCard::from(&card), SideHold));
     commands.trigger(Repaint::new(pile_entity));
     pile.insert(entry, card);
 }

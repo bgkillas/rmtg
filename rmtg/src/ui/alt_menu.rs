@@ -16,7 +16,6 @@ use bevy_ecs::observer::On;
 use bevy_ecs::query::{Or, With, Without};
 use bevy_ecs::system::{Commands, Local, Query, Res, Single};
 use bevy_query_fn_macro::query_fn;
-use importer::card::Handles;
 #[derive(Message)]
 pub struct RotateUi {
     pub entity: Entity,
@@ -110,13 +109,7 @@ pub fn on_activate_alt_menu(
             entity: event.entity,
         },
         Node { ..Node::default() },
-        ImageCard {
-            id: card.data.id,
-            quality: card.quality,
-            transformed: card.attributes.transformed,
-            back_handle: card.back_handles().map(Handles::image),
-            global_id: card.global_id,
-        },
+        ImageCard::from(card),
         card.image_node(assets.card.back_image.clone()),
     ));
     if card.face_handles().is_none() {
@@ -160,3 +153,4 @@ pub fn on_remove_alt_menu(
 ) {
     commands.entity(*ent).despawn();
 }
+//TODO on transform for battles reposition

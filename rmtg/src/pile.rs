@@ -569,6 +569,17 @@ pub struct ImageCard {
     pub back_handle: Option<Handle<Image>>,
     pub global_id: Uuid,
 }
+impl From<&SubCard> for ImageCard {
+    fn from(card: &SubCard) -> Self {
+        Self {
+            id: card.data.id,
+            quality: card.quality,
+            transformed: card.attributes.transformed,
+            back_handle: card.back_handles().map(Handles::image),
+            global_id: card.global_id,
+        }
+    }
+}
 #[query_fn]
 pub fn register_cards(
     query: Query<(Entity, &mut Pile), With<PendingCards>>,

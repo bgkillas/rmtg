@@ -23,6 +23,7 @@ use crate::net::{connect_failed, on_connect, on_disconnect};
 use crate::ui::alt_menu::{on_activate_alt_menu, on_remove_alt_menu};
 use crate::ui::chat::text_message;
 use crate::ui::esc_menu::on_iroh_bind_copy;
+use crate::ui::hand::repaint_hand_ui;
 use crate::ui::menu::on_set_menu;
 use crate::ui::moxfield::{on_moxfield_set_menu, spawn_boards, submit_moxfield};
 use crate::ui::right_click::{
@@ -32,7 +33,6 @@ use crate::ui::right_click::{
 use crate::ui::save_state_slider::on_set_slider_ui;
 use crate::ui::side::{on_new_search, on_remove_side_menu, on_repaint_side_menu, on_side_set_menu};
 use bevy::app::App;
-
 pub mod clipboard;
 pub mod clone;
 pub mod delete;
@@ -106,4 +106,5 @@ pub fn add_events(app: &mut App) {
     app.add_observer(on_set_slider_ui);
     app.add_observer(on_drag);
     app.add_observer(stop_drag);
+    app.add_observer(repaint_hand_ui);
 }

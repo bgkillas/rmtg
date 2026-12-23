@@ -3,6 +3,7 @@ use crate::drag::Dragging;
 use crate::events::hand::{Hand, InHand, InHandWait};
 use crate::events::hover::{AddHover, HoverableUi, HoveredObject, RemoveHover};
 use crate::events::move_up::MoveUp;
+use crate::events::repaint::Repaint;
 use crate::focus::Hover;
 use crate::net::{Peer, Peers};
 use crate::pile::{ImageCard, Pile};
@@ -10,7 +11,7 @@ use crate::spatial::Spatial;
 use crate::{CARD_WIDTH, IMAGE_HEIGHT, IMAGE_WIDTH, PLAYER};
 use bevy::input::ButtonInput;
 use bevy::picking::hover::Hovered;
-use bevy::prelude::{MouseButton, Transform, Visibility};
+use bevy::prelude::{ImageNode, MouseButton, Transform, Visibility};
 use bevy::ui::{
     BackgroundColor, GlobalZIndex, Node, PositionType, Pressed, RelativeCursorPosition, Val, ZIndex,
 };
@@ -19,14 +20,13 @@ use bevy::window::Window;
 use bevy_ecs::bundle::Bundle;
 use bevy_ecs::component::Component;
 use bevy_ecs::entity::{Entity, EntityHashSet};
-use bevy_ecs::hierarchy::{ChildOf, Children};
+use bevy_ecs::hierarchy::ChildOf;
 use bevy_ecs::lifecycle::{Add, Remove};
 use bevy_ecs::observer::On;
 use bevy_ecs::query::With;
 use bevy_ecs::system::{Commands, Local, Query, Res, Single};
 use bevy_query_fn_macro::query_fn;
-use importer::card::{Handles, SubCard};
-
+use importer::card::SubCard;
 const NAME_HEIGHT: f32 = 0.125;
 const HAND_OVERLAP: usize = 5;
 const WIDTH: f32 = 50.0;
@@ -81,9 +81,9 @@ pub fn update_hand_ui_height(
 }
 #[query_fn]
 pub fn update_hand_ui(
-    mut hand: Single<(&mut HandUi, Option<&Children>, Entity)>,
+    mut hand: Single<(&mut HandUi, Entity)>,
     hands: Query<(&Hand, &Peer)>,
-    hand_card: Query<&HandUiCard>,
+    hand_card: Query<(&HandUiCard, Entity)>,
     piles: Query<&Pile>,
     peers: Res<Peers>,
     mut commands: Commands,
@@ -96,12 +96,9 @@ pub fn update_hand_ui(
     let hand_obj_hash = EntityHashSet::from_iter(hand_obj.hand.children.iter().copied());
     let hand_hash = EntityHashSet::from_iter(hand.hand_ui.children.iter().copied());
     if hand_obj_hash != hand_hash {
-        if let Some(children) = hand.children {
-            for &child in children {
-                let card = hand_card.get(child).unwrap();
-                if !hand_obj_hash.contains(&card.entity) {
-                    commands.entity(child).despawn();
-                }
+        for card in hand_card {
+            if !hand_obj_hash.contains(&card.hand_ui_card.entity) {
+                commands.entity(card.entity).despawn();
             }
         }
         commands.entity(hand.entity).with_children(|parent| {
@@ -124,13 +121,7 @@ fn hand_ui_card_bundle(entity: Entity, card: &SubCard, assets: &AssetManager) ->
             position_type: PositionType::Absolute,
             ..Node::default()
         },
-        ImageCard {
-            id: card.data.id,
-            quality: card.quality,
-            transformed: card.attributes.transformed,
-            back_handle: card.back_handles().map(Handles::image),
-            global_id: card.global_id,
-        },
+        ImageCard::from(card),
         card.image_node(assets.card.back_image.clone()),
         ZIndex(0),
         Button,
@@ -306,4 +297,25 @@ pub fn add_to_hand_ui(
         ))
         .insert(Pressed);
     });
+}
+#[query_fn]
+pub fn repaint_hand_ui(
+    on: On<Repaint>,
+    hand_ui: Single<&mut HandUi>,
+    mut cards: Query<(&HandUiCard, &mut ImageCard, &mut ImageNode)>,
+    piles: Query<&Pile>,
+    assets: AssetManager,
+) {
+    if !hand_ui.children.contains(&on.entity) {
+        return;
+    }
+    let Some(mut card) = cards
+        .iter_mut()
+        .find(|c| c.hand_ui_card.entity == on.entity)
+    else {
+        return;
+    };
+    let pile = piles.get(on.entity).unwrap();
+    *card.image_card = ImageCard::from(pile.first());
+    *card.image_node = pile.first().image_node(assets.card.back_image.clone());
 }
