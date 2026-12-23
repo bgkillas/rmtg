@@ -37,11 +37,11 @@ impl TextMenu {
                         width: Val::Percent(100.0),
                         bottom: Val::Percent(0.0),
                         position_type: PositionType::Absolute,
-                        height: Val::Px(FONT_HEIGHT * 1.5),
+                        height: Val::Px(FONT_HEIGHT * 0.75),
                         ..Node::default()
                     },
                     Visibility::Inherited,
-                    TextSource::Chat.bundle()
+                    TextSource::Chat.bundle(0.5)
                 ),
                 (
                     Node {
@@ -73,7 +73,7 @@ pub fn text_node(str: String) -> impl Bundle {
         Text(str),
         Visibility::Inherited,
         TextFont {
-            font_size: FontSize::Px(FONT_SIZE),
+            font_size: FontSize::Px(FONT_SIZE / 2.0),
             ..TextFont::default()
         },
     )

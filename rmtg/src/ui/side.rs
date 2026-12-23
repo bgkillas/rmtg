@@ -76,7 +76,7 @@ impl SideMenu {
                     BackgroundColor(Color::srgba_u8(0, 0, 0, 32)),
                     Visibility::Inherited,
                     SideMenuText,
-                    TextSource::Search.bundle(),
+                    TextSource::Search.bundle(1.0),
                 ),
                 (
                     Node {

@@ -68,7 +68,7 @@ impl MoxfieldMenu {
                     },
                     BackgroundColor(Color::srgba_u8(0, 0, 0, 32)),
                     Visibility::Inherited,
-                    TextSource::Moxfield.bundle(),
+                    TextSource::Moxfield.bundle(1.0),
                 ),
                 (
                     Node {

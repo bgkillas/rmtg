@@ -23,7 +23,7 @@ use bevy_ecs::entity::{Entity, EntityHashSet};
 use bevy_ecs::hierarchy::ChildOf;
 use bevy_ecs::lifecycle::{Add, Remove};
 use bevy_ecs::observer::On;
-use bevy_ecs::query::With;
+use bevy_ecs::query::{With, Without};
 use bevy_ecs::system::{Commands, Local, Query, Res, Single};
 use bevy_query_fn_macro::query_fn;
 use importer::card::SubCard;
@@ -254,7 +254,7 @@ pub fn move_card_hand_ui(
 }
 #[query_fn]
 pub fn add_to_hand_ui(
-    hovered: Single<(Entity, &Pile), With<HoveredObject>>,
+    hovered: Single<(Entity, &Pile), (With<HoveredObject>, Without<InHand>)>,
     mouse: Res<ButtonInput<MouseButton>>,
     mut hand_ui: Single<(&mut HandUi, &RelativeCursorPosition, Entity)>,
     mut hands: Query<(&mut Hand, &Peer)>,

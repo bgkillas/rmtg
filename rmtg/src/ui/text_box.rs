@@ -18,7 +18,7 @@ pub enum TextSource {
     Search,
 }
 impl TextSource {
-    pub fn bundle(self) -> impl Bundle {
+    pub fn bundle(self, size: f32) -> impl Bundle {
         (
             EditableText::default(),
             TextInput,
@@ -30,7 +30,7 @@ impl TextSource {
                 selection_radius: 0.0,
             },
             TextFont {
-                font_size: FontSize::Px(FONT_SIZE),
+                font_size: FontSize::Px(FONT_SIZE * size),
                 ..TextFont::default()
             },
             self,
