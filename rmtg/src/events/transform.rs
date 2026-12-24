@@ -3,7 +3,7 @@ use crate::events::repaint::Repaint;
 use crate::focus::Hover;
 use crate::keybinds::Keybind;
 use crate::pile::{FlippedState, ImageCard, Pile};
-use crate::ui::alt_menu::{AltMenu, RotateUi};
+use crate::ui::alt_menu::{AltMenu, RotateUiNow};
 use bevy::input::ButtonInput;
 use bevy::prelude::{ImageNode, Transform};
 use bevy_ecs::entity::Entity;
@@ -13,7 +13,6 @@ use bevy_ecs::query::{With, Without};
 use bevy_ecs::system::{Commands, ParamSet, Query, Res};
 use bevy_query_fn_macro::query_fn;
 use std::mem;
-
 #[derive(Event)]
 pub struct Transformed {
     pub entity: Entity,
@@ -40,8 +39,7 @@ pub fn trigger_transform(
                 if image.image_card.face_layout.is_side()
                     != image.image_card.back_layout.unwrap().is_side()
                 {
-                    //TODO not seamless
-                    commands.write_message(RotateUi {
+                    commands.trigger(RotateUiNow {
                         entity: image.entity,
                         right: image.image_card.face_layout.is_side(),
                     });

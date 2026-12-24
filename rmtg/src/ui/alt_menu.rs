@@ -22,6 +22,11 @@ pub struct RotateUi {
     pub right: bool,
 }
 #[derive(Event)]
+pub struct RotateUiNow {
+    pub entity: Entity,
+    pub right: bool,
+}
+#[derive(Event)]
 pub struct ActivateAltMenu {
     pub entity: Entity,
 }
@@ -125,26 +130,33 @@ pub fn on_activate_alt_menu(
     }
 }
 #[query_fn]
-pub fn on_ui_rotate(
-    mut messeges: PopulatedMessageReader<RotateUi>,
+pub fn on_ui_rotate(mut messeges: PopulatedMessageReader<RotateUi>, mut commands: Commands) {
+    for event in messeges.read() {
+        commands.trigger(RotateUiNow {
+            entity: event.entity,
+            right: event.right,
+        });
+    }
+}
+#[query_fn]
+pub fn on_ui_rotate_now(
+    event: On<RotateUiNow>,
     mut query: Query<(&ComputedNode, &mut UiTransform, &mut Visibility)>,
 ) {
-    for event in messeges.read() {
-        let mut node = query.get_mut(event.entity).unwrap();
-        *node.visibility = Visibility::Inherited;
-        node.ui_transform.rotation *= if event.right {
-            Rot2::from_sin_cos(1.0, 0.0)
+    let mut node = query.get_mut(event.entity).unwrap();
+    *node.visibility = Visibility::Inherited;
+    node.ui_transform.rotation *= if event.right {
+        Rot2::from_sin_cos(1.0, 0.0)
+    } else {
+        Rot2::from_sin_cos(-1.0, 0.0)
+    };
+    node.ui_transform.translation =
+        if matches!(node.ui_transform.rotation.sin_cos(), (1.0 | -1.0, 0.0)) {
+            let size = node.computed_node.content_size();
+            Val2::px((size.y - size.x) / 2.0, (size.x - size.y) / 2.0)
         } else {
-            Rot2::from_sin_cos(-1.0, 0.0)
-        };
-        node.ui_transform.translation =
-            if matches!(node.ui_transform.rotation.sin_cos(), (1.0 | -1.0, 0.0)) {
-                let size = node.computed_node.content_size();
-                Val2::px((size.y - size.x) / 2.0, (size.x - size.y) / 2.0)
-            } else {
-                Val2::px(0.0, 0.0)
-            }
-    }
+            Val2::px(0.0, 0.0)
+        }
 }
 pub fn on_remove_alt_menu(
     _: On<RemoveAltMenu>,
