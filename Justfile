@@ -24,7 +24,7 @@ clippy:
     cargo fmt
     cargo clippy
 wasm:
-    cd rmtg && wasm-pack build --no-opt --out-dir ../www/pkg --target web --debug --no-default-features --features "mic"
+    cd rmtg && wasm-pack build --no-opt --out-dir ../www/pkg --target web --debug --no-default-features --features "mic,debug"
 wasm_rel:
     cd rmtg && wasm-pack build --no-opt --out-dir ../www/pkg --target web --release --no-default-features --features "mic"
     wasm-opt -O4 -all -o www/pkg/rmtg_lib_bg.wasm www/pkg/rmtg_lib_bg.wasm

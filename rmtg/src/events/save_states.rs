@@ -21,7 +21,10 @@ use importer::card::{CardAttributes, Commander, Player, SubCard};
 use importer::coder::DataCoder;
 use importer::scryfall::{CACHE, Quality};
 use importer::uuid::Uuid;
+#[cfg(not(target_family = "wasm"))]
 use std::time::{SystemTime, UNIX_EPOCH};
+#[cfg(target_family = "wasm")]
+use web_time::{SystemTime, UNIX_EPOCH};
 pub const MAX_SAVE_STATES: usize = 1024;
 #[derive(Resource, Default)]
 pub struct SaveStates {

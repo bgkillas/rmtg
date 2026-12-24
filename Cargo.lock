@@ -7233,6 +7233,7 @@ dependencies = [
  "rand",
  "rustc-hash 2.1.4",
  "wasm-bindgen",
+ "web-time",
  "winapi",
 ]
 
