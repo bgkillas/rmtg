@@ -3,6 +3,7 @@
 #![feature(inherent_associated_types)]
 #![feature(associated_type_defaults)]
 #![feature(exact_size_is_empty)]
+#![feature(integer_casts)]
 extern crate core;
 use bevy::color::Color;
 use importer::scryfall::Quality;

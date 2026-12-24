@@ -65,7 +65,7 @@ pub enum Commander {
     First,
     Second,
 }
-#[derive(Debug, Default, Encode, Decode, Clone, Copy)]
+#[derive(Enum, Debug, Default, Encode, Decode, Clone, Copy, Hash, PartialEq, Eq)]
 pub enum Player {
     #[default]
     Zero,

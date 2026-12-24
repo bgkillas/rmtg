@@ -7220,6 +7220,7 @@ dependencies = [
  "bevy_query_fn_macro",
  "bevy_reflect",
  "bevy_rich_text3d",
+ "bimap",
  "chrono",
  "circular-buffer",
  "console_error_panic_hook",

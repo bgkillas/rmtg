@@ -10,13 +10,15 @@ use bevy_p2p::events::{ConnectFailed, PeerConnected, PeerDisconnected};
 use bevy_p2p::iroh::EndpointId;
 use bevy_p2p::iroh_res::Compression;
 use bevy_p2p::message::{MessageReceived, Net};
-use enum_map::Enum;
+use bimap::BiHashMap;
+use enum_map::{Enum, EnumMap};
 use enumset::EnumSetType;
+use importer::card::Player;
 use importer::coder::DataCoder;
 use rand::RngExt as _;
 use rand::rngs::StdRng;
 use rustc_hash::FxBuildHasher;
-use std::collections::HashMap;
+
 #[derive(Encode, Decode)]
 pub enum Msg {
     Camera {
@@ -87,8 +89,21 @@ impl Peer {
 pub struct Peers {
     pub my_endpoint: Option<Endpoint>,
     pub my_id: Option<Peer>,
-    pub peer_to_id: HashMap<EndpointId, Peer, FxBuildHasher>,
-    pub id_to_peer: HashMap<Peer, EndpointId, FxBuildHasher>,
+    pub peer_to_id: BiHashMap<Peer, EndpointId, FxBuildHasher, FxBuildHasher>,
+    pub peer_to_player: BiEnumMap<Peer, Player>,
+}
+#[derive(Default)]
+pub struct BiEnumMap<A: Enum + Copy, B: Enum + Copy> {
+    left: EnumMap<A, B>,
+    right: EnumMap<B, A>,
+}
+impl<A: Enum + Copy, B: Enum + Copy> BiEnumMap<A, B> {
+    pub fn get_by_left(&self, left: A) -> B {
+        self.left[left]
+    }
+    pub fn get_by_right(&self, right: B) -> A {
+        self.right[right]
+    }
 }
 pub fn connect_failed(event: On<ConnectFailed>) {
     info!("{} failed", event.peer.fmt_short());

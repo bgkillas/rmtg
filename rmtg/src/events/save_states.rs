@@ -1,3 +1,4 @@
+#![expect(clippy::large_unopt_stack_frames)]
 use crate::assets::AssetManager;
 use crate::events::life_counter::{CommanderCounter, LifeCounter, NewLifeCount};
 use crate::events::ping_drag::DragObject;
@@ -35,8 +36,8 @@ pub struct SaveStates {
 pub struct SaveState {
     pub dices: Box<[ShapeState]>,
     pub piles: Box<[PileState]>,
-    #[bitcode(with = "crate::coder::DataCoder<EnumMap<Peer, EnumMap<CommanderCounter, i32>>>")]
-    pub life_counters: EnumMap<Peer, EnumMap<CommanderCounter, i32>>,
+    #[bitcode(with = "crate::coder::DataCoder<EnumMap<Peer, EnumMap<CommanderCounter, i64>>>")]
+    pub life_counters: EnumMap<Peer, EnumMap<CommanderCounter, i64>>,
     pub select_drags: Box<[SelectDragState]>,
 }
 #[derive(Encode, Decode, Clone, Copy)]

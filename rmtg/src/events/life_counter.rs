@@ -3,7 +3,7 @@ use crate::events::hover::NoBoxSelect;
 use crate::events::select_drag::{IgnoreSelectableObject, SelectDragTarget, SelectableObject};
 use crate::keybinds::Keybind;
 use crate::mat::{MAT_DELTA_X, MAT_DELTA_Z};
-use crate::net::Peer;
+use crate::net::{Peer, Peers};
 use crate::pile::Pile;
 use crate::spatial::Spatial;
 use crate::{CARD_THICKNESS, WORLD_FONT_SIZE};
@@ -48,14 +48,14 @@ impl CommanderCounter {
 }
 #[derive(Component)]
 pub struct LifeCounter {
-    pub life: i32,
+    pub life: i64,
     pub commander: CommanderCounter,
 }
 #[derive(Event)]
 pub struct NewLifeCount {
     pub peer: Peer,
     pub commander: CommanderCounter,
-    pub life: i32,
+    pub life: i64,
 }
 #[derive(Event)]
 pub struct NewExpectedDamage {
@@ -129,6 +129,7 @@ pub fn on_expected_damage(
     mut texts: Query<(&mut CombatDamageText, &mut Text3d)>,
     expected: Res<ExpectedDamage>,
     piles: Query<&Pile>,
+    peers: Res<Peers>,
 ) {
     let counter = counters
         .iter()
@@ -136,8 +137,15 @@ pub fn on_expected_damage(
         .unwrap();
     let mut text = texts.get_mut(counter.children[1]).unwrap();
     let data = expected.peers[event.peer].sum(|e| piles.get(e).unwrap().first());
-    text.combat_damage_text.delta = -data.damage;
-    *text.text3d = Text3d::new((-data.damage).to_string());
+    let player = peers.peer_to_player.get_by_left(event.peer);
+    let total = expected
+        .peers
+        .values()
+        .map(|d| d.sum(|e| piles.get(e).unwrap().first()).lifegain[player])
+        .sum::<u64>();
+    let delta = total.strict_cast::<i64>() - data.damage;
+    text.combat_damage_text.delta = delta;
+    *text.text3d = Text3d::new(delta.to_string());
 }
 #[query_fn]
 pub fn update_lifetotal(
@@ -155,7 +163,7 @@ pub fn update_lifetotal(
 }
 #[derive(Component, Default)]
 pub struct CombatDamageText {
-    pub delta: i32,
+    pub delta: i64,
 }
 impl LifeCounter {
     pub fn bundle(peer: Peer, commander: CommanderCounter, assets: &AssetManager) -> impl Bundle {

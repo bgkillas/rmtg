@@ -1,11 +1,13 @@
-use crate::card::{Commander, KeyWord, SubCard};
+use crate::card::{Commander, KeyWord, Player, SubCard};
+use enum_map::EnumMap;
 use std::ops::Add;
+
 #[derive(PartialEq, Default, Debug)]
 pub struct CombatData {
-    pub damage: i32,
-    pub commander: u32,
-    pub second_commander: u32,
-    pub lifegain: u32,
+    pub damage: i64,
+    pub commander: u64,
+    pub second_commander: u64,
+    pub lifegain: EnumMap<Player, u64>,
 }
 impl Add for CombatData {
     type Output = Self;
@@ -14,12 +16,12 @@ impl Add for CombatData {
             damage: self.damage + rhs.damage,
             commander: self.commander + rhs.commander,
             second_commander: self.second_commander + rhs.second_commander,
-            lifegain: self.lifegain + rhs.lifegain,
+            lifegain: EnumMap::from_fn(|l| self.lifegain[l] + rhs.lifegain[l]),
         }
     }
 }
 impl CombatData {
-    pub fn new(damage: i32, lifegain: u32) -> Self {
+    pub fn new(damage: i64, lifegain: EnumMap<Player, u64>) -> Self {
         Self {
             damage,
             commander: 0,
@@ -31,14 +33,14 @@ impl CombatData {
         fn strike(
             attacker: &SubCard,
             blockers: &[&SubCard],
-            attacker_toughness: &mut u32,
-            blockers_toughness: &mut [Vec<u32>],
+            attacker_toughness: &mut u64,
+            blockers_toughness: &mut [Vec<u64>],
             can_strike: impl Fn(&SubCard) -> bool,
         ) -> CombatData {
             let mut damage = 0;
             let mut commander = 0;
             let mut second_commander = 0;
-            let mut lifegain = 0;
+            let mut lifegain = EnumMap::default();
             if *attacker_toughness == 0 {
                 return CombatData {
                     damage,
@@ -48,7 +50,7 @@ impl CombatData {
                 };
             }
             let mut power = if can_strike(attacker) {
-                attacker.get_power().unwrap()
+                attacker.get_power().unwrap().strict_cast::<u64>()
             } else {
                 0
             };
@@ -57,7 +59,7 @@ impl CombatData {
                     || blockers.is_empty()
                     || blockers_toughness.iter().flatten().any(|t| *t != 0))
             {
-                lifegain += power;
+                lifegain[attacker.owner] += power;
             }
             for (blocker, toughnesses) in blockers.iter().zip(blockers_toughness) {
                 for toughness in toughnesses {
@@ -65,9 +67,9 @@ impl CombatData {
                         continue;
                     }
                     if can_strike(blocker) {
-                        let blocker_power = blocker.get_power().unwrap();
+                        let blocker_power = blocker.get_power().unwrap().strict_cast::<u64>();
                         if blocker.has(KeyWord::Lifelink) {
-                            damage = damage.saturating_sub_unsigned(blocker_power);
+                            lifegain[blocker.owner] += blocker_power;
                         }
                         if !attacker.has(KeyWord::Indestructible) {
                             let assigned = if blocker.has(KeyWord::Deathtouch) {
@@ -130,10 +132,10 @@ impl CombatData {
                 .cmp(&b.has(KeyWord::Indestructible))
                 .then(b.get_toughness().cmp(&a.get_toughness()))
         });
-        let mut attacker_toughness = attacker.get_toughness().unwrap();
+        let mut attacker_toughness = attacker.get_toughness().unwrap().strict_cast::<u64>();
         let mut blockers_toughness = blockers
             .iter()
-            .map(|c| vec![c.get_toughness().unwrap(); c.get_amount() as usize])
+            .map(|c| vec![c.get_toughness().unwrap().strict_cast::<u64>(); c.get_amount() as usize])
             .collect::<Vec<_>>();
         let first = strike(
             attacker,

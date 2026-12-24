@@ -29,4 +29,4 @@ macro_rules! coder {
         }
     };
 }
-coder!(EnumMap<Peer, EnumMap<CommanderCounter, i32>>);
+coder!(EnumMap<Peer, EnumMap<CommanderCounter, i64>>);
