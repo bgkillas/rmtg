@@ -15,6 +15,28 @@ pub struct Keybinds<'w, 's> {
     pub keybinds: ResMut<'w, KeybindsList>,
     pub focus: Focus<'w, 's>,
 }
+#[derive(SystemParam)]
+pub struct NumericKeybind<'w> {
+    pub keyboard: Res<'w, ButtonInput<KeyCode>>,
+}
+impl NumericKeybind<'_> {
+    #[must_use]
+    pub fn get_numeric(&self) -> usize {
+        match DIGITS.iter().find(|n| self.keyboard.pressed(**n)) {
+            Some(KeyCode::Digit0 | KeyCode::Numpad0) => 0,
+            Some(KeyCode::Digit1 | KeyCode::Numpad1) => 1,
+            Some(KeyCode::Digit2 | KeyCode::Numpad2) => 2,
+            Some(KeyCode::Digit3 | KeyCode::Numpad3) => 3,
+            Some(KeyCode::Digit4 | KeyCode::Numpad4) => 4,
+            Some(KeyCode::Digit5 | KeyCode::Numpad5) => 5,
+            Some(KeyCode::Digit6 | KeyCode::Numpad6) => 6,
+            Some(KeyCode::Digit7 | KeyCode::Numpad7) => 7,
+            Some(KeyCode::Digit8 | KeyCode::Numpad8) => 8,
+            Some(KeyCode::Digit9 | KeyCode::Numpad9) => 9,
+            _ => unreachable!(),
+        }
+    }
+}
 #[derive(Resource, Default)]
 pub struct MenuState {
     pub state: ButtonInput<Keybind>,
@@ -140,6 +162,7 @@ pub enum Keybind {
     Decrease,
     Draw,
     Combine,
+    DrawN,
 }
 #[derive(Resource, Deref, DerefMut)]
 pub struct KeybindsList(EnumMap<Keybind, Bind>);
@@ -180,6 +203,7 @@ impl Default for KeybindsList {
             Keybind::Transform =>   Bind::new(enum_set!(),              Menu::view_world(),         true,  true,  KeyCode::KeyO),
             Keybind::Combine =>     Bind::new(enum_set!(ctrl),          Menu::view_world(),         true,  true,  KeyCode::KeyO),
             Keybind::Flip =>        Bind::new(enum_set!(),              Menu::view_world(),         true,  true,  KeyCode::KeyF),
+            Keybind::DrawN =>       Bind::new(enum_set!(),              Menu::view_world(),         true,  true,  Key::Numeric),
         };
         Self(map)
     }

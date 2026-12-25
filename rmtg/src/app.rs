@@ -1,6 +1,6 @@
 use crate::camera::{camera_rotation, camera_translation};
 use crate::drag::drag;
-use crate::draw::update_draw;
+use crate::draw::{draw_to_hand, update_draw};
 use crate::events::add_events;
 use crate::events::clipboard::{PollClipboard, poll_clipboards};
 use crate::events::clone::{CloneObjs, update_clone};
@@ -217,6 +217,7 @@ pub fn app_run() -> AppExit {
                     merge_hover,
                     (
                         add_near_to_hand,
+                        draw_to_hand,
                         add_to_hand_ui,
                         update_hand,
                         update_hand_ui_height,

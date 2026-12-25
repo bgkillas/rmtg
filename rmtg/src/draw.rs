@@ -1,8 +1,10 @@
 use crate::CARD_WIDTH;
 use crate::drag::Dragging;
+use crate::events::hand::InHand;
 use crate::events::hover::{AddHover, HoveredObject, RemoveHover};
 use crate::events::repaint::Repaint;
-use crate::keybinds::Keybind;
+use crate::keybinds::{Keybind, NumericKeybind};
+use crate::net::Peers;
 use crate::pile::Pile;
 use crate::spatial::Spatial;
 use bevy::input::ButtonInput;
@@ -14,7 +16,7 @@ use bevy_query_fn_macro::query_fn;
 #[query_fn]
 pub fn update_draw(
     keybinds: Res<ButtonInput<Keybind>>,
-    hovered: Query<(&mut Pile, &Transform, Entity), With<HoveredObject>>,
+    mut hovered: Query<(&mut Pile, &Transform, Entity), With<HoveredObject>>,
     spatial: Spatial,
     mut commands: Commands,
 ) {
@@ -26,14 +28,20 @@ pub fn update_draw(
     };
     pos.y += CARD_WIDTH / 2.0;
     let mut cards = Vec::new();
-    for mut pile in hovered {
+    let count = hovered.count();
+    for mut pile in &mut hovered {
         if pile.pile.len() == 1 {
-            continue;
+            if count == 1 {
+                commands.entity(pile.entity).insert(Dragging { pos });
+                break;
+            }
+            commands.entity(pile.entity).despawn();
+        } else {
+            commands.trigger(Repaint::new(pile.entity));
+            commands.trigger(RemoveHover {
+                entity: pile.entity,
+            });
         }
-        commands.trigger(Repaint::new(pile.entity));
-        commands.trigger(RemoveHover {
-            entity: pile.entity,
-        });
         let card = pile.pile.take_card(pile.transform.rotation);
         cards.push(card);
     }
@@ -48,4 +56,36 @@ pub fn update_draw(
         ))
         .id();
     commands.trigger(AddHover::new(ent, HoveredObject { held: false }));
+}
+#[query_fn]
+pub fn draw_to_hand(
+    keybinds: Res<ButtonInput<Keybind>>,
+    numeric: NumericKeybind,
+    mut hovered: Query<(&mut Pile, &Transform, Entity), With<HoveredObject>>,
+    mut commands: Commands,
+    peers: Res<Peers>,
+) {
+    if !keybinds.just_pressed(Keybind::DrawN) {
+        return;
+    }
+    let num = numeric.get_numeric();
+    for mut pile in &mut hovered {
+        if pile.pile.len() <= num {
+            commands.entity(pile.entity).despawn();
+        } else {
+            commands.trigger(Repaint::new(pile.entity));
+            commands.trigger(RemoveHover {
+                entity: pile.entity,
+            });
+        }
+        for _ in 0..num {
+            let card = pile.pile.take_card(pile.transform.rotation);
+            commands.spawn((
+                Pile::new(vec![card]).bundle(),
+                InHand {
+                    peer: peers.my_id.unwrap_or_default(),
+                },
+            ));
+        }
+    }
 }
