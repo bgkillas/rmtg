@@ -1,12 +1,13 @@
 use crate::assets::AssetManager;
 use crate::drag::Dragging;
+use crate::events::flip::Flip;
 use crate::events::hover::{AddHover, HoveredObject};
 use crate::events::move_up::MoveUp;
 use crate::events::repaint::Repaint;
 use crate::events::scroll::{Scroll, ScrollToContentSize, Scrollable};
 use crate::focus::Hover;
 use crate::keybinds::Keybind;
-use crate::pile::{ImageCard, Pile};
+use crate::pile::{FlippedState, ImageCard, Pile};
 use crate::spatial::Spatial;
 use crate::ui::menu::{Menu, SetMenu};
 use crate::ui::text_box::TextSource;
@@ -33,7 +34,7 @@ use bevy_ecs::prelude::Commands;
 use bevy_ecs::query::{With, Without};
 use bevy_ecs::system::{Local, Query, Single};
 use bevy_query_fn_macro::query_fn;
-
+use importer::card::SubCard;
 #[derive(Component, Debug)]
 pub struct SearchList {
     pub list: Option<Entity>,
@@ -158,7 +159,7 @@ pub fn on_new_search(
     menu: Res<Menu>,
     mut commands: Commands,
     mut search_list: Single<(Entity, &mut SearchList)>,
-    piles: Query<&Pile>,
+    piles: Query<(&Pile, &Transform)>,
     assets: AssetManager,
     side_hold: Option<Single<&ImageCard, With<SideHold>>>,
     text: Single<&EditableText, With<SideMenuText>>,
@@ -172,32 +173,54 @@ pub fn on_new_search(
     ent.despawn_children();
     let filter = text.editor().raw_text();
     ent.with_children(|parent| {
-        for (entry, card) in pile.iter().enumerate() {
-            if !card.filter(filter) {
-                continue;
+        if FlippedState::from(pile.transform.rotation).flipped() {
+            for (entry, card) in pile.pile.iter().enumerate().rev() {
+                if !card.filter(filter) {
+                    continue;
+                }
+                let mut ent = parent.spawn(side_card_bundle(event.entity, entry, card, &assets));
+                if let Some(inner) = &side_hold
+                    && inner.global_id == card.global_id
+                {
+                    ent.insert(Pressed);
+                }
             }
-            let mut ent = parent.spawn((
-                Node {
-                    width: Val::Percent(100.0 / 3.0),
-                    max_width: Val::Percent(100.0 / 3.0),
-                    ..Node::default()
-                },
-                ImageCard::from(card).with_entity(event.entity),
-                SideMenuEntry { entry },
-                Button,
-                Hovered::default(),
-                observe(on_side_pressed),
-                observe(on_side_unpressed),
-                observe(on_side_hover),
-                card.image_node(assets.card.back_image.clone()),
-            ));
-            if let Some(inner) = &side_hold
-                && inner.global_id == card.global_id
-            {
-                ent.insert(Pressed);
+        } else {
+            for (entry, card) in pile.pile.iter().enumerate() {
+                if !card.filter(filter) {
+                    continue;
+                }
+                let mut ent = parent.spawn(side_card_bundle(event.entity, entry, card, &assets));
+                if let Some(inner) = &side_hold
+                    && inner.global_id == card.global_id
+                {
+                    ent.insert(Pressed);
+                }
             }
         }
     });
+}
+fn side_card_bundle(
+    entity: Entity,
+    entry: usize,
+    card: &SubCard,
+    assets: &AssetManager,
+) -> impl Bundle {
+    (
+        Node {
+            width: Val::Percent(100.0 / 3.0),
+            max_width: Val::Percent(100.0 / 3.0),
+            ..Node::default()
+        },
+        ImageCard::from(card).with_entity(entity),
+        SideMenuEntry { entry },
+        Button,
+        Hovered::default(),
+        observe(on_side_pressed),
+        observe(on_side_unpressed),
+        observe(on_side_hover),
+        card.image_node(assets.card.back_image.clone()),
+    )
 }
 fn on_side_pressed(event: On<Add<Pressed>>, mut commands: Commands) {
     commands
@@ -291,6 +314,7 @@ pub fn move_cards_in(
     mut hovered: Single<(Entity, &mut Pile), With<HoveredObject>>,
     entries: Query<&SideMenuEntry>,
     mouse: Res<ButtonInput<MouseButton>>,
+    text: Single<&EditableText, With<SideMenuText>>,
 ) {
     if hovered.pile.len() != 1 || !mouse.pressed(MouseButton::Left) {
         return;
@@ -302,11 +326,19 @@ pub fn move_cards_in(
         return;
     };
     let mut pile = piles.get_mut(pile_entity).unwrap();
+    let filter = text.editor().raw_text();
     let Some(entry) = entries
         .get(ent)
         .ok()
         .map(|e| e.entry)
-        .or((ent == search_list.entity).then_some(pile.len()))
+        .or((ent == search_list.entity).then(|| {
+            pile.len()
+                - pile
+                    .iter()
+                    .rev()
+                    .position(|c| c.filter(filter))
+                    .unwrap_or_default()
+        }))
     else {
         return;
     };
@@ -331,6 +363,17 @@ pub fn on_remove_side_menu(
 #[query_fn]
 pub fn on_repaint_side_menu(
     on: On<Repaint>,
+    mut commands: Commands,
+    search_list: Single<(Entity, &SearchList)>,
+) {
+    if search_list.search_list.list == Some(on.entity) {
+        commands.trigger(NewSearch { entity: on.entity });
+        commands.write_message(ScrollToContentSize::new(search_list.entity));
+    }
+}
+#[query_fn]
+pub fn on_flip_side_menu(
+    on: On<Flip>,
     mut commands: Commands,
     search_list: Single<(Entity, &SearchList)>,
 ) {

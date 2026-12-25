@@ -31,7 +31,9 @@ use crate::ui::right_click::{
     remove_right_click_menus,
 };
 use crate::ui::save_state_slider::on_set_slider_ui;
-use crate::ui::side::{on_new_search, on_remove_side_menu, on_repaint_side_menu, on_side_set_menu};
+use crate::ui::side::{
+    on_flip_side_menu, on_new_search, on_remove_side_menu, on_repaint_side_menu, on_side_set_menu,
+};
 use bevy::app::App;
 pub mod clipboard;
 pub mod clone;
@@ -108,4 +110,5 @@ pub fn add_events(app: &mut App) {
     app.add_observer(stop_drag);
     app.add_observer(repaint_hand_ui);
     app.add_observer(on_ui_rotate_now);
+    app.add_observer(on_flip_side_menu);
 }
