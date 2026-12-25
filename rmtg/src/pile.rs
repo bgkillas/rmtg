@@ -271,6 +271,10 @@ impl Pile {
         }
     }
     #[must_use]
+    pub fn get_global_mut(&mut self, global: Uuid) -> Option<&mut SubCard> {
+        self.iter_mut().find(|c| c.global_id == global)
+    }
+    #[must_use]
     pub fn get(&self, idx: usize) -> Option<&SubCard> {
         match self {
             Pile::Multiple(v) => v.get(idx),

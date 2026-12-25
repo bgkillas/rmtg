@@ -56,7 +56,7 @@ pub fn trigger_transform(
                 mem::swap(&mut image.image_node.image, &mut back);
                 image.image_card.back_handle = Some(back);
                 image.image_card.transform();
-                let card = pile.first_mut();
+                let card = pile.get_global_mut(image.image_card.global_id).unwrap();
                 card.attributes.transformed = !card.attributes.transformed;
                 commands.trigger(Transformed {
                     entity,

@@ -11,7 +11,7 @@ use crate::events::hover::{update_box_select, update_hover};
 use crate::events::life_counter::{
     ExpectedDamage, life_counter_button, startup_life_counters, update_expected_damage,
 };
-use crate::events::pile_merge::{DelayPileMerge, delayed_pile_merge};
+use crate::events::pile_merge::{DelayPileMerge, delayed_pile_merge, merge_hover};
 use crate::events::ping_drag::update_ping_drag;
 use crate::events::repaint::GlobalIdMap;
 use crate::events::roll::{do_roll, update_rolling};
@@ -214,6 +214,7 @@ pub fn app_run() -> AppExit {
                     trigger_tap,
                     trigger_flip,
                     trigger_transform,
+                    merge_hover,
                     (
                         add_near_to_hand,
                         add_to_hand_ui,

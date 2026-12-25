@@ -1,15 +1,18 @@
 use crate::drag::Dragging;
+use crate::events::hover::HoveredObject;
 use crate::events::repaint::Repaint;
+use crate::keybinds::Keybind;
 use crate::pile::{FlippedState, PendingCards, Pile, TapState};
 use crate::{CARD_THICKNESS, CARD_WIDTH};
 use avian3d::prelude::CollisionStart;
+use bevy::input::ButtonInput;
 use bevy::math::{Vec3, Vec3Swizzles as _};
 use bevy::prelude::{Event, Transform};
 use bevy_ecs::entity::Entity;
 use bevy_ecs::message::{Message, MessageWriter, PopulatedMessageReader};
 use bevy_ecs::observer::On;
-use bevy_ecs::query::Without;
-use bevy_ecs::system::{Commands, Query};
+use bevy_ecs::query::{With, Without};
+use bevy_ecs::system::{Commands, Query, Res};
 use bevy_query_fn_macro::query_fn;
 use std::mem;
 #[derive(Event, Clone, Copy)]
@@ -85,4 +88,24 @@ pub fn trigger_pile_merge(
         from: pile2.entity,
         to: pile1.entity,
     }));
+}
+#[query_fn]
+pub fn merge_hover(
+    cards: Query<Entity, (With<HoveredObject>, With<Pile>)>,
+    mut commands: Commands,
+    keybinds: Res<ButtonInput<Keybind>>,
+) {
+    if !keybinds.just_pressed(Keybind::Combine) {
+        return;
+    }
+    let mut iter = cards.iter();
+    let Some(first) = iter.next() else {
+        return;
+    };
+    for card in iter {
+        commands.trigger(PileMerge {
+            from: card,
+            to: first,
+        });
+    }
 }
