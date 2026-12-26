@@ -59,7 +59,7 @@ impl CombatData {
                     || blockers.is_empty()
                     || blockers_toughness.iter().flatten().any(|t| *t != 0))
             {
-                lifegain[attacker.owner] += power;
+                lifegain[attacker.controller] += power;
             }
             for (blocker, toughnesses) in blockers.iter().zip(blockers_toughness) {
                 for toughness in toughnesses {
@@ -69,7 +69,7 @@ impl CombatData {
                     if can_strike(blocker) {
                         let blocker_power = blocker.get_power().unwrap().strict_cast::<u64>();
                         if blocker.has(KeyWord::Lifelink) {
-                            lifegain[blocker.owner] += blocker_power;
+                            lifegain[blocker.controller] += blocker_power;
                         }
                         if !attacker.has(KeyWord::Indestructible) {
                             let assigned = if blocker.has(KeyWord::Deathtouch) {

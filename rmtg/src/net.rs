@@ -75,6 +75,9 @@ pub enum Peer {
     Three,
 }
 impl Peer {
+    pub fn iter() -> impl Iterator<Item = Self> {
+        [Self::Zero, Self::One, Self::Two, Self::Three].into_iter()
+    }
     pub fn new(id: usize) -> Self {
         match id {
             0 => Peer::Zero,
@@ -92,7 +95,14 @@ pub struct Peers {
     pub peer_to_id: BiHashMap<Peer, EndpointId, FxBuildHasher, FxBuildHasher>,
     pub peer_to_player: BiEnumMap<Peer, Player>,
 }
-#[derive(Default)]
+impl Default for BiEnumMap<Peer, Player> {
+    fn default() -> Self {
+        Self {
+            left: EnumMap::from_array([Player::Zero, Player::One, Player::Two, Player::Three]),
+            right: EnumMap::from_array([Peer::Zero, Peer::One, Peer::Two, Peer::Three]),
+        }
+    }
+}
 pub struct BiEnumMap<A: Enum + Copy, B: Enum + Copy> {
     left: EnumMap<A, B>,
     right: EnumMap<B, A>,

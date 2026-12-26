@@ -71,6 +71,7 @@ pub struct CardState {
     pub quality: Quality,
     pub commander: Commander,
     pub owner: Player,
+    pub controller: Player,
     pub attributes: CardAttributes,
 }
 pub const SAVE_PER_SECOND: f64 = 1.0;
@@ -118,6 +119,7 @@ pub fn update_save_states(
                 quality: card.quality,
                 commander: card.commander,
                 owner: card.owner,
+                controller: card.controller,
                 attributes: card.attributes.clone(),
             })
             .collect();
@@ -206,6 +208,7 @@ pub fn apply_save_state(
                 card.attributes = c.attributes.clone();
                 card.commander = c.commander;
                 card.owner = c.owner;
+                card.controller = c.controller;
                 Some(card)
             })
             .collect::<Option<Vec<_>>>()

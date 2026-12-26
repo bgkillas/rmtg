@@ -80,6 +80,7 @@ pub struct SubCard {
     pub global_id: Uuid,
     pub commander: Commander,
     pub owner: Player,
+    pub controller: Player,
     pub attributes: CardAttributes,
 }
 #[derive(Debug, Default, Encode, Decode, Clone)]
@@ -612,6 +613,7 @@ impl SubCard {
             global_id: Uuid::nil(),
             commander: Commander::Not,
             owner: Player::Zero,
+            controller: Player::Zero,
             attributes: CardAttributes::default(),
         };
         card.new_global();
@@ -1157,6 +1159,7 @@ impl From<SubCardInner> for SubCard {
             global_id: Uuid::nil(),
             commander: Commander::Not,
             owner: Player::Zero,
+            controller: Player::Zero,
             attributes: CardAttributes::default(),
         };
         card.new_global();
@@ -1192,6 +1195,7 @@ impl Clone for SubCard {
             global_id: Uuid::nil(),
             commander: Commander::Not,
             owner: Player::Zero,
+            controller: Player::Zero,
             attributes: self.attributes.clone(),
         };
         new.new_global();

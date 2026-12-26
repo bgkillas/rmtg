@@ -8,19 +8,19 @@ fn e(array: [u64; 4]) -> EnumMap<Player, u64> {
 #[test]
 pub fn test_combat_damage() {
     let mut attacker = SubCard::default();
-    attacker.owner = Player::Zero;
+    attacker.controller = Player::Zero;
     attacker.attributes.power = Some(8u8.into());
     attacker.attributes.toughness = Some(8u8.into());
     let mut blocker1 = SubCard::default();
-    blocker1.owner = Player::One;
+    blocker1.controller = Player::One;
     blocker1.attributes.power = Some(1u8.into());
     blocker1.attributes.toughness = Some(1u8.into());
     let mut blocker2 = SubCard::default();
-    blocker2.owner = Player::Two;
+    blocker2.controller = Player::Two;
     blocker2.attributes.power = Some(2u8.into());
     blocker2.attributes.toughness = Some(2u8.into());
     let mut blocker3 = SubCard::default();
-    blocker3.owner = Player::Three;
+    blocker3.controller = Player::Three;
     blocker3.attributes.power = Some(3u8.into());
     blocker3.attributes.toughness = Some(3u8.into());
     assert_eq!(

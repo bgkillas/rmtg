@@ -88,6 +88,7 @@ pub fn update_expected_damage(
     targets: Query<&SelectDragTarget>,
     mut commands: Commands,
 ) {
+    let mut some = false;
     for counter in counters {
         if counter.life_counter.commander != CommanderCounter::None {
             continue;
@@ -114,14 +115,14 @@ pub fn update_expected_damage(
                 state.state.insert(target.source, set);
             }
         }
-        if state.state != old {
-            commands.trigger(NewExpectedDamage {
-                peer: *counter.peer,
-            });
+        some |= state.state != old;
+    }
+    if some {
+        for peer in Peer::iter() {
+            commands.trigger(NewExpectedDamage { peer });
         }
     }
 }
-//TODO lifelink
 #[query_fn]
 pub fn on_expected_damage(
     event: On<NewExpectedDamage>,

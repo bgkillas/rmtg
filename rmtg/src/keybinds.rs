@@ -201,7 +201,7 @@ impl Default for KeybindsList {
             Keybind::TapLeft =>     Bind::new(enum_set!(),              Menu::view_world(),         true,  true,  KeyCode::KeyQ),
             Keybind::TapRight =>    Bind::new(enum_set!(),              Menu::view_world(),         true,  true,  KeyCode::KeyE),
             Keybind::Transform =>   Bind::new(enum_set!(),              Menu::view_world(),         true,  true,  KeyCode::KeyO),
-            Keybind::Combine =>     Bind::new(enum_set!(ctrl),          Menu::view_world(),         true,  true,  KeyCode::KeyO),
+            Keybind::Combine =>     Bind::new(enum_set!(),              Menu::view_world(),         true,  true,  KeyCode::KeyG),
             Keybind::Flip =>        Bind::new(enum_set!(),              Menu::view_world(),         true,  true,  KeyCode::KeyF),
             Keybind::DrawN =>       Bind::new(enum_set!(),              Menu::view_world(),         true,  true,  Key::Numeric),
         };
