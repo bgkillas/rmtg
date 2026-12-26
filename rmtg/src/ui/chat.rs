@@ -21,10 +21,10 @@ impl TextMenu {
     pub fn bundle() -> impl Bundle {
         (
             Node {
-                width: Val::Percent(25.0),
-                height: Val::Percent(25.0),
+                width: Val::Percent(1.0 / 3.0),
+                height: Val::Percent(1.0 / 3.0),
                 left: Val::Percent(0.0),
-                top: Val::Percent(75.0),
+                bottom: Val::Percent(100.0),
                 ..Node::default()
             },
             Self,

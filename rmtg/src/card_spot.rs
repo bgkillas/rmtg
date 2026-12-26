@@ -21,3 +21,6 @@ impl CardSpot {
         }
     }
 }
+pub fn add_to_card_spot() {
+    //TODO
+}

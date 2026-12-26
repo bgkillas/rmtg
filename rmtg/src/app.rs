@@ -1,4 +1,5 @@
 use crate::camera::{camera_rotation, camera_translation};
+use crate::card_spot::add_to_card_spot;
 use crate::drag::drag;
 use crate::draw::{draw_to_hand, update_draw};
 use crate::events::add_events;
@@ -67,7 +68,6 @@ use bevy_framepace::FramepacePlugin;
 use bevy_p2p::plugin::P2PPlugin;
 use bevy_rich_text3d::{LoadFonts, Text3dPlugin};
 use importer::scryfall::CACHE;
-
 #[must_use]
 pub fn app_run() -> AppExit {
     _ = *CACHE;
@@ -233,6 +233,7 @@ pub fn app_run() -> AppExit {
             send_scroll_events,
             trigger_right_click_menu,
             update_alt_menu,
+            add_to_card_spot,
         )
             .chain(),
     );

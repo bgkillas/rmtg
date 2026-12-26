@@ -19,7 +19,7 @@ use bevy_ecs::observer::On;
 use bevy_ecs::query::With;
 use bevy_ecs::system::{Commands, Query};
 use bevy_query_fn_macro::query_fn;
-const HAND_OVERLAP: usize = 8;
+const HAND_OVERLAP: usize = 9;
 #[derive(Component)]
 pub struct Hand {
     pub collider: ColliderAabb,

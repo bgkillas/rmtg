@@ -78,7 +78,7 @@ pub fn draw_to_hand(
                 entity: pile.entity,
             });
         }
-        for _ in 0..num {
+        for _ in 0..num.min(pile.pile.len()) {
             let card = pile.pile.take_card(pile.transform.rotation);
             commands.spawn((
                 Pile::new(vec![card]).bundle(),

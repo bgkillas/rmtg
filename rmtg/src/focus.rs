@@ -1,4 +1,5 @@
 #![expect(clippy::shadow_reuse)]
+use crate::events::hover::HoverableUi;
 use crate::ui::menu::Menu;
 use bevy::ecs::system::SystemParam;
 use bevy::input::ButtonInput;
@@ -9,7 +10,7 @@ use bevy::ui::Node;
 use bevy::ui_widgets::TextInput;
 use bevy::window::Window;
 use bevy_ecs::entity::Entity;
-use bevy_ecs::query::With;
+use bevy_ecs::query::{With, Without};
 use bevy_ecs::system::{Query, ResMut, Single};
 use enumset::EnumSet;
 #[derive(SystemParam)]
@@ -58,7 +59,7 @@ impl Focus<'_, '_> {
 pub fn update_focus(
     mut active_input: ResMut<InputFocus>,
     hover: Hover,
-    nodes: Query<(), With<Node>>,
+    nodes: Query<(), (With<Node>, Without<HoverableUi>)>,
     window: Single<Entity, With<Window>>,
     mouse: Res<ButtonInput<MouseButton>>,
     text_input: Query<(), With<TextInput>>,
