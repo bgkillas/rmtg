@@ -5,14 +5,13 @@ use crate::ui::esc_menu::EscMenu;
 use crate::ui::moxfield::MoxfieldMenu;
 use crate::ui::save_state_slider::SaveStateSliderMenu;
 use crate::ui::side::{SearchList, SideMenu, SideMenuText};
-use crate::ui::text_box::TextSource;
 use bevy::input_focus::{FocusCause, InputFocus};
 use bevy::prelude::{Event, Resource, Visibility, Window};
 use bevy::text::EditableText;
 use bevy_ecs::change_detection::ResMut;
 use bevy_ecs::entity::Entity;
 use bevy_ecs::observer::On;
-use bevy_ecs::prelude::{Query, Single, With};
+use bevy_ecs::prelude::{Single, With};
 use bevy_ecs::query::Without;
 use bevy_ecs::system::Commands;
 use bevy_query_fn_macro::query_fn;
@@ -115,7 +114,6 @@ pub fn on_set_menu(
     mut menu: ResMut<Menu>,
     mut active_input: ResMut<InputFocus>,
     window: Single<Entity, With<Window>>,
-    text_input: Query<(Entity, &TextSource)>,
     mut search_list: Single<(Entity, &mut SearchList)>,
     mut search: Single<&mut EditableText, With<SideMenuText>>,
     mut states: ResMut<SaveStates>,
@@ -153,11 +151,7 @@ pub fn on_set_menu(
         Menu::Moxfield => {
             *chat.visibility = Visibility::Hidden;
             *moxfield.visibility = Visibility::Visible;
-            text_input
-                .iter()
-                .find(|q| matches!(q.text_source, TextSource::Moxfield))
-                .unwrap()
-                .entity
+            moxfield.entity
         }
         Menu::Esc => {
             *esc.visibility = Visibility::Visible;

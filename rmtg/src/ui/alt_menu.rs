@@ -40,7 +40,7 @@ pub struct AltMenu {
 pub fn update_alt_menu(
     keys: Res<ButtonInput<KeyCode>>,
     keybinds: Res<ButtonInput<Keybind>>,
-    menu: Option<Single<&AltMenu>>,
+    menu: Option<Single<(Entity, &AltMenu)>>,
     mut commands: Commands,
     has_image: Query<(), Or<((With<ImageCard>, Without<AltMenu>), With<Pile>)>>,
     spatial: Spatial,
@@ -50,6 +50,9 @@ pub fn update_alt_menu(
     let just = keys.any_just_pressed([KeyCode::AltLeft, KeyCode::AltRight]);
     let held = keys.any_pressed([KeyCode::AltLeft, KeyCode::AltRight]);
     if just || held {
+        if menu.as_ref().is_some_and(|m| hover.get() == Some(m.entity)) {
+            return;
+        }
         let Some(hit) = hover
             .get()
             .and_then(|e| has_image.contains(e).then_some(e))
@@ -69,11 +72,11 @@ pub fn update_alt_menu(
             if just {
                 commands.trigger(RemoveAltMenu);
                 *did_remove = true;
-                if m.entity != hit {
+                if m.alt_menu.entity != hit {
                     *did_remove = false;
                     commands.trigger(ActivateAltMenu { entity: hit });
                 }
-            } else if m.entity != hit && !*did_remove {
+            } else if m.alt_menu.entity != hit && !*did_remove {
                 commands.trigger(RemoveAltMenu);
                 commands.trigger(ActivateAltMenu { entity: hit });
             }
