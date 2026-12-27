@@ -227,6 +227,7 @@ pub enum SearchKey {
     Power,
     Toughness,
     Loyalty,
+    KeyWord,
 }
 #[derive(Enum, EnumSetType, Debug)]
 pub enum KeyWord {
@@ -930,7 +931,7 @@ impl CardInfo {
             }
             SearchKey::Type => {
                 if let Ok(count) = value.parse::<usize>() {
-                    self.type_line.len() == count
+                    self.type_line.len().cmp(&count) == ordering
                 } else if let Some(order) = self.type_line.partial_cmp(&Types::from(value)) {
                     order == ordering
                 } else {
@@ -939,7 +940,7 @@ impl CardInfo {
             }
             SearchKey::SuperType => {
                 if let Ok(count) = value.parse::<usize>() {
-                    self.type_line.super_type.types.len() == count
+                    self.type_line.super_type.types.len().cmp(&count) == ordering
                 } else if let Some(order) = self
                     .type_line
                     .super_type
@@ -952,7 +953,7 @@ impl CardInfo {
             }
             SearchKey::MainType => {
                 if let Ok(count) = value.parse::<usize>() {
-                    self.type_line.main_type.types.len() == count
+                    self.type_line.main_type.types.len().cmp(&count) == ordering
                 } else if let Some(order) = self
                     .type_line
                     .main_type
@@ -965,7 +966,7 @@ impl CardInfo {
             }
             SearchKey::SubType => {
                 if let Ok(count) = value.parse::<usize>() {
-                    self.type_line.sub_type.types.len() == count
+                    self.type_line.sub_type.types.len().cmp(&count) == ordering
                 } else if let Some(order) =
                     self.type_line.sub_type.partial_cmp(&SubTypes::from(value))
                 {
@@ -975,9 +976,19 @@ impl CardInfo {
                 }
             }
             SearchKey::Text => self.oracle_text.to_ascii_lowercase().contains(value),
+            SearchKey::KeyWord => {
+                let mut set = EnumSet::new();
+                for val in value.split(',') {
+                    let Ok(kw) = KeyWord::from_str(val) else {
+                        return false;
+                    };
+                    set.insert(kw);
+                }
+                self.keywords.cmp(&set) == ordering
+            }
             SearchKey::Color => {
                 if let Ok(count) = value.parse::<usize>() {
-                    self.colors.len() == count
+                    self.colors.len().cmp(&count) == ordering
                 } else if let Ok(col) = Colors::from_str(value)
                     && let Some(order) = self.colors.partial_cmp(&col)
                 {
@@ -988,7 +999,7 @@ impl CardInfo {
             }
             SearchKey::Identity => {
                 if let Ok(count) = value.parse::<usize>() {
-                    self.color_identity.len() == count
+                    self.color_identity.len().cmp(&count) == ordering
                 } else if let Ok(col) = Colors::from_str(value)
                     && let Some(order) = self.color_identity.partial_cmp(&col)
                 {
@@ -1078,6 +1089,15 @@ fn get_pairs(text: &str) -> Vec<(bool, SearchKey, &str, Order)> {
                     }
                 }
             }
+            ':' if !quotes => {
+                v = i + 1;
+                if order.is_none() {
+                    key = get_key(&text[if negate { k + 1 } else { k }..i]);
+                    if key.is_some() {
+                        order = Some(Order::GreaterEqual);
+                    }
+                }
+            }
             '>' if !quotes => {
                 v = i + 1;
                 if order.is_none() {
@@ -1113,16 +1133,11 @@ fn get_pairs(text: &str) -> Vec<(bool, SearchKey, &str, Order)> {
     if let Some(order_inner) = order
         && let Some(key_inner) = key
     {
-        pairs.push((
-            negate,
-            key_inner,
-            if quoted {
-                &text[v + 1..text.len() - 1]
-            } else {
-                &text[v..]
-            },
-            order_inner,
-        ));
+        if quoted && let Some(sub) = text.get(v + 1..text.len() - 1) {
+            pairs.push((negate, key_inner, sub, order_inner));
+        } else {
+            pairs.push((negate, key_inner, &text[v..], order_inner));
+        }
     } else {
         pairs.push((false, SearchKey::Name, &text[k..], Order::Equal));
     }
@@ -1141,6 +1156,7 @@ fn get_key(key: &str) -> Option<SearchKey> {
         "power" | "p" => SearchKey::Power,
         "loyalty" | "l" => SearchKey::Loyalty,
         "toughness" | "h" => SearchKey::Toughness,
+        "keyword" | "kw" => SearchKey::KeyWord,
         _ => return None,
     })
 }
@@ -1216,24 +1232,45 @@ impl DerefMut for SubCard {
 impl FromStr for KeyWord {
     type Err = ();
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        Ok(match s {
-            "Flying" => Self::Flying,
-            "First strike" => Self::FirstStrike,
-            "Double strike" => Self::DoubleStrike,
-            "Deathtouch" => Self::Deathtouch,
-            "Decayed" => Self::Decayed,
-            "Exalted" => Self::Exalted,
-            "Haste" => Self::Haste,
-            "Hexproof" => Self::Hexproof,
-            "Indestructible" => Self::Indestructible,
-            "Lifelink" => Self::Lifelink,
-            "Menace" => Self::Menace,
-            "Reach" => Self::Reach,
-            "Shadow" => Self::Shadow,
-            "Trample" => Self::Trample,
-            "Vigilance" => Self::Vigilance,
+        Ok(match s.to_ascii_lowercase().as_str() {
+            "flying" => Self::Flying,
+            "first strike" => Self::FirstStrike,
+            "double strike" => Self::DoubleStrike,
+            "deathtouch" => Self::Deathtouch,
+            "decayed" => Self::Decayed,
+            "exalted" => Self::Exalted,
+            "haste" => Self::Haste,
+            "hexproof" => Self::Hexproof,
+            "indestructible" => Self::Indestructible,
+            "lifelink" => Self::Lifelink,
+            "menace" => Self::Menace,
+            "reach" => Self::Reach,
+            "shadow" => Self::Shadow,
+            "trample" => Self::Trample,
+            "vigilance" => Self::Vigilance,
             _ => return Err(()),
         })
+    }
+}
+impl KeyWord {
+    pub fn get_str(self) -> &'static str {
+        match self {
+            Self::Flying => "flying",
+            Self::FirstStrike => "firststrike",
+            Self::DoubleStrike => "doublestrike",
+            Self::Deathtouch => "deathtouch",
+            Self::Decayed => "decayed",
+            Self::Exalted => "exalted",
+            Self::Haste => "haste",
+            Self::Hexproof => "hexproof",
+            Self::Indestructible => "indestructible",
+            Self::Lifelink => "lifelink",
+            Self::Menace => "menace",
+            Self::Reach => "reach",
+            Self::Shadow => "shadow",
+            Self::Trample => "trample",
+            Self::Vigilance => "vigilance",
+        }
     }
 }
 impl PartialOrd for CardInfo {
