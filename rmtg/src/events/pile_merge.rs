@@ -29,7 +29,7 @@ pub fn on_pile_merge(
     let Ok([mut pile1, mut pile2]) = piles.get_many_mut([event.from, event.to]) else {
         return;
     };
-    let l1 = pile1.pile.len();
+    let l1 = pile1.pile.height_count();
     pile2
         .pile
         .extend_if(mem::take(&mut pile1.pile), pile2.transform.rotation);

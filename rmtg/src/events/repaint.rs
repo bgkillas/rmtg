@@ -124,12 +124,12 @@ pub fn on_repaint(
             }
         }
         commands.entity(on.entity).with_children(|parent| {
-            for i in 1..pile.pile.len() {
+            for i in 1..pile.pile.height_count() {
                 parent.spawn((
                     CardLine,
                     Transform::from_xyz(
                         0.0,
-                        (i as f32 - pile.pile.len() as f32 / 2.0) * CARD_THICKNESS,
+                        (i as f32 - pile.pile.height_count() as f32 / 2.0) * CARD_THICKNESS,
                         0.0,
                     )
                     .with_scale(Vec3::new(

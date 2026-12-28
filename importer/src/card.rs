@@ -3,6 +3,7 @@ use crate::coder::{DataCoder, DataCoderBoxUuid};
 use crate::scryfall::Quality;
 use bevy::asset::{Handle, StrongHandle};
 use bevy::image::Image;
+use bevy::log::warn;
 use bevy::pbr::StandardMaterial;
 use bevy::ui::widget::ImageNode;
 use bitcode::{Decode, Encode};
@@ -123,6 +124,7 @@ pub struct Cost {
     pub black: u8,
     pub red: u8,
     pub green: u8,
+    pub snow: u8,
     pub colorless: u8,
     pub any: u8,
     pub pay: u8,
@@ -390,6 +392,9 @@ impl Debug for Cost {
                 for _ in 0..self.green {
                     write!(f, "g")?;
                 }
+                for _ in 0..self.snow {
+                    write!(f, "s")?;
+                }
                 for _ in 0..self.pay {
                     write!(f, "p")?;
                 }
@@ -583,8 +588,14 @@ impl From<&str> for Cost {
                     "G" => cost.green += 1,
                     "C" => cost.colorless += 1,
                     "P" => cost.pay += 1,
-                    "X" => cost.var += 1,
-                    c => cost.any += c.parse::<u8>().unwrap(),
+                    "X" | "Y" | "Z" => cost.var += 1,
+                    "S" => cost.snow += 1,
+                    c => match c.parse::<usize>() {
+                        Ok(num) => cost.any += num.saturating_cast::<u8>(),
+                        _ => {
+                            warn!("not a cost {c}");
+                        }
+                    },
                 }
                 next = true;
             }
@@ -595,7 +606,14 @@ impl From<&str> for Cost {
 impl Cost {
     #[must_use]
     pub fn total(&self) -> u8 {
-        self.white + self.blue + self.black + self.red + self.green + self.colorless + self.any
+        self.white
+            + self.blue
+            + self.black
+            + self.red
+            + self.green
+            + self.snow
+            + self.colorless
+            + self.any
             - self.hybrid
     }
 }

@@ -12,7 +12,7 @@ use futures::future::join_all;
 use jzon::{JsonValue, parse};
 use percent_encoding::{AsciiSet, CONTROLS, utf8_percent_encode};
 use ratelimit::Ratelimiter;
-use reqwest::Client;
+use reqwest::{Client, StatusCode};
 use rustc_hash::FxBuildHasher;
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
@@ -113,10 +113,7 @@ impl Quality {
     }
 }
 pub async fn throttled_parse_bytes(bytes: &[u8]) -> Option<Image> {
-    static THROTTLE: LazyLock<Semaphore> = LazyLock::new(|| {
-        let cpus = 4;
-        Semaphore::new(cpus)
-    });
+    static THROTTLE: LazyLock<Semaphore> = LazyLock::new(|| Semaphore::new(4));
     let lock = THROTTLE.acquire().await.unwrap();
     let res = parse_bytes(bytes);
     drop(lock);
@@ -131,14 +128,32 @@ async fn get_image(
 ) -> Option<Image> {
     #[cfg(not(target_family = "wasm"))]
     {
+        async fn throttled_get_bytes(
+            client: &Client,
+            uuid: Uuid,
+            quality: Quality,
+            side: Side,
+        ) -> Option<Result<bytes::Bytes, reqwest::Error>> {
+            static THROTTLE: LazyLock<Semaphore> = LazyLock::new(|| Semaphore::new(32));
+            let lock = THROTTLE.acquire().await.unwrap();
+            for _ in 0..4 {
+                let res = get_bytes(client, uuid, quality, side).await;
+                if let Some(r) = res {
+                    drop(lock);
+                    return Some(r);
+                }
+            }
+            drop(lock);
+            None
+        }
         async fn get_bytes(
             client: &Client,
             uuid: Uuid,
             quality: Quality,
             side: Side,
-        ) -> Result<bytes::Bytes, reqwest::Error> {
+        ) -> Option<Result<bytes::Bytes, reqwest::Error>> {
             let byte = uuid.as_bytes()[0];
-            let request = client
+            let request = match client
                 .get(format!(
                     "https://{CARD_URL}/{}/{side}/{:x}/{:x}/{uuid}.{}",
                     quality.name(),
@@ -147,10 +162,19 @@ async fn get_image(
                     quality.extension(),
                 ))
                 .send()
-                .await?;
-            request.bytes().await
+                .await
+            {
+                Ok(r) => r,
+                Err(e) => return Some(Err(e)),
+            };
+            if request.status().is_server_error()
+                || request.status() == StatusCode::TOO_MANY_REQUESTS
+            {
+                return None;
+            }
+            Some(request.bytes().await)
         }
-        let bytes = warn_if(get_bytes(client, uuid, quality, side).await)?;
+        let bytes = warn_if(throttled_get_bytes(client, uuid, quality, side).await?)?;
         let res = throttled_parse_bytes(&bytes).await;
         crate::card_cache::write_image(&bytes, set_cn, uuid, quality, side).await;
         res
@@ -489,7 +513,7 @@ impl SubCard {
             quality: Quality,
         ) -> Option<Vec<Result<SubCard, Uuid>>> {
             let mut jsons = Vec::new();
-            for i in 1..9 {
+            for i in 1.. {
                 while SEARCH_THROTTLE.try_wait().is_err() {
                     sleep(SLEEP_TIME).await;
                 }

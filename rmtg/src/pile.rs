@@ -122,7 +122,7 @@ impl Pile {
     #[must_use]
     pub fn sides(&self, asset: &AssetManager) -> impl Bundle + use<> {
         (
-            Transform::from_scale(Vec3::new(1.0, self.len() as f32, 1.0)),
+            Transform::from_scale(Vec3::new(1.0, self.height_count() as f32, 1.0)),
             MeshMaterial3d(asset.card.color.clone()),
             Mesh3d(asset.card.side.clone()),
             CardSide,
@@ -135,7 +135,7 @@ impl Pile {
         transform.translation.y = -self.thickness() / 2.0;
     }
     pub fn reposition_side(&self, transform: &mut Transform) {
-        transform.scale.y = self.len() as f32;
+        transform.scale.y = self.height_count() as f32;
     }
     #[must_use]
     pub fn up(&self, asset: &AssetManager) -> impl Bundle + use<> {
@@ -172,8 +172,12 @@ impl Pile {
         Collider::cuboid(CARD_WIDTH, self.thickness(), CARD_HEIGHT)
     }
     #[must_use]
+    pub fn height_count(&self) -> usize {
+        self.len().min(256)
+    }
+    #[must_use]
     pub fn thickness(&self) -> f32 {
-        CARD_THICKNESS * self.len() as f32
+        CARD_THICKNESS * self.height_count() as f32
     }
     pub fn sort_by<F>(&mut self, sort: F)
     where
