@@ -1,7 +1,7 @@
 use crate::drag::Dragging;
 use crate::events::gravity::NewGravity;
 use crate::mat::{MAT_DELTA_X, MAT_EDGE_Z};
-use crate::net::Peer;
+use crate::net::{GlobalId, Peer};
 use crate::physics::{GRAVITY, WorldLayer};
 use crate::pile::Pile;
 use crate::spatial::Spatial;
@@ -17,8 +17,11 @@ use bevy_ecs::entity::{Entity, EntityHashSet};
 use bevy_ecs::lifecycle::{Insert, Remove};
 use bevy_ecs::observer::On;
 use bevy_ecs::query::With;
-use bevy_ecs::system::{Commands, Query};
+use bevy_ecs::system::{Commands, In, Query};
+use bevy_p2p::iroh::EndpointId;
 use bevy_query_fn_macro::query_fn;
+use importer::card::Player;
+
 const HAND_OVERLAP: usize = 9;
 #[derive(Component)]
 pub struct Hand {
@@ -214,4 +217,9 @@ pub fn add_near_to_hand(
             }
         }
     }
+}
+#[query_fn]
+pub fn set_hand(In((peer, player, list)): In<(EndpointId, Player, Box<[GlobalId]>)>) {
+    //TODO
+    _ = (peer, player, list);
 }

@@ -116,7 +116,7 @@ impl Quality {
 }
 pub async fn throttled_parse_bytes(bytes: &[u8]) -> Option<Image> {
     static THROTTLE: LazyLock<Semaphore> =
-        LazyLock::new(|| Semaphore::new(available_parallelism() / 3));
+        LazyLock::new(|| Semaphore::new(available_parallelism().div_ceil(3)));
     let lock = THROTTLE.acquire().await.unwrap();
     let res = parse_bytes(bytes);
     drop(lock);

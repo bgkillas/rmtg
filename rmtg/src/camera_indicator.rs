@@ -41,7 +41,7 @@ impl CursorIndicator {
 }
 #[query_fn]
 pub fn move_camera(
-    In((peer, camera_pos, cursor_pos)): In<(EndpointId, Vec3, Vec3)>,
+    In((peer, camera_pos, cursor_pos, ping)): In<(EndpointId, Vec3, Vec3, bool)>,
     mut cameras: Query<
         (&Endpoint, &mut Transform),
         (With<CameraIndicator>, Without<CursorIndicator>),
@@ -53,6 +53,7 @@ pub fn move_camera(
     mut commands: Commands,
     assets: AssetManager,
 ) {
+    _ = ping;
     if let Some(mut camera) = cameras.iter_mut().find(|c| c.endpoint.peer == peer) {
         camera.transform.translation = camera_pos;
     } else {

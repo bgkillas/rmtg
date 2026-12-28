@@ -25,14 +25,17 @@ use bevy_ecs::query::Without;
 use bevy_ecs::relationship::RelatedSpawner;
 use bevy_ecs::resource::Resource;
 use bevy_ecs::spawn::{Spawn, SpawnRelated as _, SpawnWith};
-use bevy_ecs::system::{Commands, Query, Res, ResMut};
+use bevy_ecs::system::{Commands, In, Query, Res, ResMut};
+use bevy_p2p::bitcode;
+use bevy_p2p::bitcode::{Decode, Encode};
+use bevy_p2p::iroh::EndpointId;
 use bevy_query_fn_macro::query_fn;
 use bevy_rich_text3d::{Text3d, Text3dStyling, TextAnchor};
 use enum_map::{Enum, EnumMap};
 use enumset::EnumSet;
-use importer::card::SubCard;
+use importer::card::{Player, SubCard};
 use importer::combat_damage::CombatData;
-#[derive(Enum, Clone, Copy, PartialEq)]
+#[derive(Enum, Clone, Copy, PartialEq, Encode, Decode)]
 pub enum CommanderCounter {
     None,
     First(Peer),
@@ -46,7 +49,7 @@ impl CommanderCounter {
         })
     }
 }
-#[derive(Component)]
+#[derive(Component, Encode, Decode, Clone, Copy)]
 pub struct LifeCounter {
     pub life: i64,
     pub commander: CommanderCounter,
@@ -315,4 +318,9 @@ pub fn life_counter_button(
         commander: counter.life_counter.commander,
         life,
     });
+}
+#[query_fn]
+pub fn set_life_counter(In((peer, player, counter)): In<(EndpointId, Player, LifeCounter)>) {
+    //TODO
+    _ = (peer, player, counter);
 }

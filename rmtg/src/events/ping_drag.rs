@@ -2,7 +2,7 @@ use crate::CARD_THICKNESS;
 use crate::assets::AssetManager;
 use crate::camera_indicator::CURSOR_SCALE;
 use crate::keybinds::Keybind;
-use crate::net::Peer;
+use crate::net::{GlobalId, Peer};
 use crate::spatial::Spatial;
 use bevy::input::ButtonInput;
 use bevy::math::{Quat, Vec3};
@@ -16,7 +16,8 @@ use bevy_ecs::event::Event;
 use bevy_ecs::hierarchy::Children;
 use bevy_ecs::observer::On;
 use bevy_ecs::prelude::Bundle;
-use bevy_ecs::system::{Commands, Query, Res, Single};
+use bevy_ecs::system::{Commands, In, Query, Res, Single};
+use bevy_p2p::iroh::EndpointId;
 use bevy_query_fn_macro::query_fn;
 #[derive(Component)]
 pub struct PingDrag {
@@ -116,4 +117,19 @@ pub fn update_ping_drag(
         };
         commands.trigger(MoveDragObject::new(ping.entity, ping.ping_drag.from, hit));
     }
+}
+#[query_fn]
+pub fn player_select_drag(In((peer, from, to)): In<(EndpointId, GlobalId, Option<Vec3>)>) {
+    //TODO
+    _ = (peer, from, to);
+}
+#[query_fn]
+pub fn add_player_select_drag(In((peer, from, to)): In<(EndpointId, GlobalId, GlobalId)>) {
+    //TODO
+    _ = (peer, from, to);
+}
+#[query_fn]
+pub fn remove_player_select_drag(In((peer, from, to)): In<(EndpointId, GlobalId, GlobalId)>) {
+    //TODO
+    _ = (peer, from, to);
 }

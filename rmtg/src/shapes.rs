@@ -1,6 +1,7 @@
 use crate::assets::AssetManager;
 use crate::events::hover::Hoverable;
 use crate::events::select_drag::SelectableObject;
+use crate::net::GlobalId;
 use crate::physics::{bounce, physics_base};
 use crate::shapes::coin::{Coin, CoinOutline};
 use crate::shapes::cube::{Cube, CubeOutline};
@@ -24,11 +25,14 @@ use bevy::prelude::{Bundle, Component, Cylinder, InheritedVisibility, Sphere, Tr
 use bevy_ecs::hierarchy::{ChildOf, Children};
 use bevy_ecs::relationship::RelatedSpawner;
 use bevy_ecs::spawn::{Spawn, SpawnRelated as _, SpawnWith};
-use bevy_ecs::system::EntityCommands;
+use bevy_ecs::system::{EntityCommands, In};
 use bevy_p2p::bitcode::{self, Decode, Encode};
+use bevy_p2p::iroh::EndpointId;
+use bevy_query_fn_macro::query_fn;
 use bevy_rich_text3d::{Text3d, Text3dStyling, TextAnchor};
 use core::gca;
 use enum_map::Enum;
+
 pub mod coin;
 pub mod cube;
 pub mod deck_outline;
@@ -307,4 +311,9 @@ where
         }
         mesh
     }
+}
+#[query_fn]
+pub fn spawn_shape(In((peer, global_id, shape)): In<(EndpointId, GlobalId, Shape)>) {
+    //TODO
+    _ = (peer, global_id, shape);
 }

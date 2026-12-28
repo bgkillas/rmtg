@@ -66,6 +66,7 @@ coder!(EnumMap<Counter, Option<NonZero<u32>>>);
 coder!(Option<NonMaxU32>);
 coder!(Option<NonMaxI32>);
 coder!(Vec3);
+coder!(Option<Vec3>);
 coder!(Transform);
 coder!(Uuid);
 #[derive(Encode, Decode)]
