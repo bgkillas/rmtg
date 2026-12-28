@@ -6,6 +6,8 @@ use crate::card_cache::{CacheReadImage, CacheResult, CardCache, Identifier, get_
 use crate::image::parse_bytes;
 use crate::warn_if;
 use bevy::image::Image;
+use bevy::log::warn;
+use bevy::tasks::available_parallelism;
 use bitcode::{self, Decode, Encode};
 use enumset::EnumSet;
 use futures::future::join_all;
@@ -14,13 +16,13 @@ use percent_encoding::{AsciiSet, CONTROLS, utf8_percent_encode};
 use ratelimit::Ratelimiter;
 use reqwest::{Client, StatusCode};
 use rustc_hash::FxBuildHasher;
-use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 use std::fmt::{Display, Formatter};
-use std::iter;
 use std::str::FromStr as _;
+use std::sync::atomic::{Atomic, Ordering};
 use std::sync::{Arc, LazyLock};
 use std::time::Duration;
+use std::{cmp, iter};
 use tokio::join;
 use tokio::sync::{Mutex, Semaphore};
 #[cfg(not(target_family = "wasm"))]
@@ -113,7 +115,8 @@ impl Quality {
     }
 }
 pub async fn throttled_parse_bytes(bytes: &[u8]) -> Option<Image> {
-    static THROTTLE: LazyLock<Semaphore> = LazyLock::new(|| Semaphore::new(4));
+    static THROTTLE: LazyLock<Semaphore> =
+        LazyLock::new(|| Semaphore::new(available_parallelism() / 3));
     let lock = THROTTLE.acquire().await.unwrap();
     let res = parse_bytes(bytes);
     drop(lock);
@@ -144,6 +147,7 @@ async fn get_image(
                 }
             }
             drop(lock);
+            warn!("card url failed server error");
             None
         }
         async fn get_bytes(
@@ -313,6 +317,7 @@ pub static IMAGES_TO_PROCESS: LazyLock<
 > = LazyLock::new(|| Mutex::new(HashMap::with_capacity_and_hasher(512, FxBuildHasher)));
 pub static IMAGES_IN_PROGRESS: LazyLock<Mutex<HashSet<(Uuid, Quality), FxBuildHasher>>> =
     LazyLock::new(|| Mutex::new(HashSet::with_capacity_and_hasher(512, FxBuildHasher)));
+pub static CARDS_IN_PROGRESS: Atomic<usize> = Atomic::<usize>::new(0);
 impl SubCard {
     pub async fn get_prints_id(
         client: &Client,
@@ -400,6 +405,7 @@ impl SubCard {
             let mut json_res = warn_if(parse(&json_raw))?;
             Some(json_res.remove("data"))
         }
+        CARDS_IN_PROGRESS.fetch_add(vec.len(), Ordering::Relaxed);
         if vec.is_empty() {
             return Some(Vec::new());
         }
@@ -413,10 +419,14 @@ impl SubCard {
             let mut len = 1;
             for val in iter {
                 if val == last {
+                    CARDS_IN_PROGRESS.fetch_sub(1, Ordering::Relaxed);
                     len += 1;
                 } else {
                     match SubCard::get_cache_result(last.clone(), quality, false).await {
-                        Ok(card) => cards.extend(iter::repeat_n(Ok(card), len)),
+                        Ok(card) => {
+                            CARDS_IN_PROGRESS.fetch_sub(1, Ordering::Relaxed);
+                            cards.extend(iter::repeat_n(Ok(card), len));
+                        }
                         Err(_) => uniqued.push((len, last)),
                     }
                     last = val;
@@ -424,13 +434,17 @@ impl SubCard {
                 }
             }
             match SubCard::get_cache_result(last.clone(), quality, false).await {
-                Ok(card) => cards.extend(iter::repeat_n(Ok(card), len)),
+                Ok(card) => {
+                    CARDS_IN_PROGRESS.fetch_sub(1, Ordering::Relaxed);
+                    cards.extend(iter::repeat_n(Ok(card), len));
+                }
                 Err(_) => uniqued.push((len, last)),
             }
         }
         let (chunks, remainder) = uniqued.as_chunks::<75>();
         for chunk in chunks {
             jsons.append(do_chunk(client, chunk).await?.as_array_mut()?);
+            CARDS_IN_PROGRESS.fetch_sub(chunk.len(), Ordering::Relaxed);
         }
         if remainder.len() > 9 {
             jsons.append(do_chunk(client, remainder).await?.as_array_mut()?);
@@ -446,6 +460,7 @@ impl SubCard {
                     .flat_map(|(card, (n, _))| iter::repeat_n(card, *n)),
             );
         }
+        CARDS_IN_PROGRESS.fetch_sub(remainder.len(), Ordering::Relaxed);
         if !jsons.is_empty() {
             let mut cache = CACHE.lock().await;
             for (card_json, (n, _)) in jsons.into_iter().zip(uniqued) {
@@ -466,7 +481,7 @@ impl SubCard {
                     b.as_ref()
                         .map(|cb| ca.data.front.partial_cmp(&cb.data.front).unwrap())
                 })
-                .unwrap_or(Ordering::Equal)
+                .unwrap_or(cmp::Ordering::Equal)
         });
         Some(cards)
     }
@@ -528,6 +543,14 @@ impl SubCard {
                 let request = warn_if(client.get(url).query(&(("page", i),)).send().await)?;
                 let json_raw = warn_if(request.text().await)?;
                 let mut json = warn_if(parse(&json_raw))?;
+                if i == 1 {
+                    CARDS_IN_PROGRESS.fetch_add(
+                        json["total_cards"].as_usize()? - json["data"].as_array()?.len(),
+                        Ordering::Relaxed,
+                    );
+                } else {
+                    CARDS_IN_PROGRESS.fetch_sub(json["data"].as_array()?.len(), Ordering::Relaxed);
+                }
                 if jsons.capacity() == 0 {
                     let len = json["total_cards"].as_usize()?;
                     jsons.reserve_exact(len);
@@ -568,7 +591,8 @@ impl SubCard {
         no_wait: bool,
         on_none: impl AsyncFnOnce() -> Option<Self>,
     ) -> Option<Self> {
-        match Self::get_cache_result(identifier, quality, no_wait).await {
+        CARDS_IN_PROGRESS.fetch_add(1, Ordering::Relaxed);
+        let res = match Self::get_cache_result(identifier, quality, no_wait).await {
             Ok(card) => Some(card),
             Err(_) if let Some(card) = on_none().await => {
                 CACHE.lock().await.insert(card.inner.clone()).await;
@@ -578,7 +602,9 @@ impl SubCard {
                 CACHE.lock().await.remove_in_progress(e);
                 None
             }
-        }
+        };
+        CARDS_IN_PROGRESS.fetch_sub(1, Ordering::Relaxed);
+        res
     }
     pub async fn get_cache_result(
         identifier: Identifier,
@@ -667,6 +693,7 @@ impl SubCard {
         Ok(card)
     }
     pub async fn get_random(client: &Client, quality: Quality) -> Option<Self> {
+        CARDS_IN_PROGRESS.fetch_add(1, Ordering::Relaxed);
         while RANDOM_THROTTLE.try_wait().is_err() {
             sleep(SLEEP_TIME).await;
         }
@@ -683,6 +710,7 @@ impl SubCard {
         let json = warn_if(parse(&json_raw))?;
         let card = SubCard::from_scryfall(json, quality).ok()?;
         CACHE.lock().await.insert(card.inner.clone()).await;
+        CARDS_IN_PROGRESS.fetch_sub(1, Ordering::Relaxed);
         Some(card)
     }
     pub async fn get_identifier(
@@ -742,6 +770,7 @@ impl SubCard {
     }
     pub async fn get_str(client: &Client, name: &str, quality: Quality) -> Result<Self, Box<str>> {
         async fn get_str(client: &Client, name: &str, quality: Quality) -> Option<SubCard> {
+            CARDS_IN_PROGRESS.fetch_add(1, Ordering::Relaxed);
             while NAMED_THROTTLE.try_wait().is_err() {
                 sleep(SLEEP_TIME).await;
             }
@@ -756,6 +785,7 @@ impl SubCard {
             let json = warn_if(parse(&json_raw))?;
             let card = SubCard::from_scryfall(json, quality).ok()?;
             CACHE.lock().await.insert(card.inner.clone()).await;
+            CARDS_IN_PROGRESS.fetch_sub(1, Ordering::Relaxed);
             Some(card)
         }
         get_str(client, name, quality)

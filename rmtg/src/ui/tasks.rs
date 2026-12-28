@@ -6,7 +6,8 @@ use bevy_ecs::bundle::Bundle;
 use bevy_ecs::children;
 use bevy_ecs::query::With;
 use bevy_ecs::system::Single;
-use importer::scryfall::{CACHE, IMAGES_IN_PROGRESS};
+use importer::scryfall::{CACHE, CARDS_IN_PROGRESS, IMAGES_IN_PROGRESS};
+use std::sync::atomic::Ordering;
 #[derive(Component)]
 pub struct TasksCounter;
 #[derive(Component)]
@@ -53,6 +54,7 @@ pub fn update_tasks_counter(
     mut visibility: Single<&mut Visibility, With<TasksCounter>>,
     mut text: Single<&mut Text, With<TasksCounterText>>,
 ) {
+    let cards = CARDS_IN_PROGRESS.load(Ordering::Relaxed);
     let cache = CACHE.blocking_lock();
     let uuid = cache.in_progress.len();
     let set_cn = cache.in_progress_set_cn.len();
@@ -60,10 +62,10 @@ pub fn update_tasks_counter(
     let images_in_progress = IMAGES_IN_PROGRESS.blocking_lock();
     let images = images_in_progress.len();
     drop(images_in_progress);
-    **visibility = if uuid == 0 && set_cn == 0 && images == 0 {
+    **visibility = if cards == 0 && uuid == 0 && set_cn == 0 && images == 0 {
         Visibility::Hidden
     } else {
-        text.0 = format!("{} {images}", uuid + set_cn);
+        text.0 = format!("{cards} {} {images}", uuid + set_cn);
         Visibility::Visible
     };
 }

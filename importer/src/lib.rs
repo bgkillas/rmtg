@@ -7,6 +7,7 @@
 #![feature(alloc_slice_into_array)]
 #![feature(arc_is_unique)]
 #![feature(integer_casts)]
+#![feature(generic_atomic)]
 #![cfg_attr(test, feature(test))]
 extern crate core;
 pub mod card;
