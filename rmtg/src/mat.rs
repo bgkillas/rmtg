@@ -1,5 +1,4 @@
 use crate::card_spot::{CardSpot, SpotType};
-use crate::net::Peer;
 use crate::{CARD_HEIGHT, CARD_THICKNESS, CARD_WIDTH, MAT_BAR, MAT_HEIGHT, MAT_WIDTH, PLAYER};
 use bevy::asset::Assets;
 use bevy::color::Color;
@@ -8,7 +7,9 @@ use bevy::mesh::{Mesh, Mesh3d};
 use bevy::pbr::{MeshMaterial3d, StandardMaterial};
 use bevy::prelude::{Commands, Component, InheritedVisibility, Rectangle, Transform};
 use bevy_ecs::system::ResMut;
+use importer::card::Player;
 use std::f32::consts::PI;
+
 #[derive(Component)]
 pub struct PlayMat;
 pub const MAT_DELTA_X: f32 = CARD_HEIGHT / 2.0 + MAT_BAR;
@@ -44,7 +45,7 @@ pub fn create_mats(
             transform,
             right,
             PLAYER[i],
-            Peer::new(i),
+            Player::new(i),
         );
     }
 }
@@ -55,7 +56,7 @@ fn make_mat(
     transform: Transform,
     right: bool,
     color: Color,
-    player: Peer,
+    player: Player,
 ) {
     let mat = materials.add(StandardMaterial {
         unlit: true,

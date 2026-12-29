@@ -1,7 +1,6 @@
 use crate::assets::{AssetManager, CardBase, OutlineMaterials, ShapeMeshes, TextMesh};
 use crate::camera::{CameraVelocity, default_cam_pos};
 use crate::mat::{MAT_DELTA_Z, MAT_EDGE_X};
-use crate::net::Peer;
 use crate::physics::WorldLayer;
 use crate::pile::Pile;
 use crate::shapes::ShapeMesh as _;
@@ -40,7 +39,7 @@ use bevy::render::view::DebandDither;
 use bevy::shape::Aabb3d;
 use bevy::text::Font;
 use bevy_rich_text3d::TextAtlas;
-use importer::card::{Handles, MaybeHandles, SubCard};
+use importer::card::{Handles, MaybeHandles, Player, SubCard};
 use importer::scryfall::CACHE;
 use std::f32::consts::PI;
 
@@ -66,7 +65,7 @@ pub fn startup(
     let font = Font::from_bytes(FONT.to_vec());
     fonts.insert(AssetId::<Font>::DEFAULT_UUID, font).unwrap();
     commands.spawn((
-        default_cam_pos(Peer::default()),
+        default_cam_pos(Player::default()),
         Camera3d::default(),
         Exposure::from_physical_camera(PhysicalCameraParameters {
             aperture_f_stops: 1.0,

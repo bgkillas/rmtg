@@ -2,7 +2,7 @@ use crate::CARD_THICKNESS;
 use crate::assets::AssetManager;
 use crate::camera_indicator::CURSOR_SCALE;
 use crate::keybinds::Keybind;
-use crate::net::{GlobalId, Peer};
+use crate::net::GlobalId;
 use crate::spatial::Spatial;
 use bevy::input::ButtonInput;
 use bevy::math::{Quat, Vec3};
@@ -19,6 +19,8 @@ use bevy_ecs::prelude::Bundle;
 use bevy_ecs::system::{Commands, In, Query, Res, Single};
 use bevy_p2p::iroh::EndpointId;
 use bevy_query_fn_macro::query_fn;
+use importer::card::Player;
+
 #[derive(Component)]
 pub struct PingDrag {
     pub from: Vec3,
@@ -41,12 +43,12 @@ impl DragObject {
         (
             Self,
             Mesh3d(assets.meshes.cylinder.clone()),
-            MeshMaterial3d(assets.outlines.players_dark[Peer::Zero].clone()),
+            MeshMaterial3d(assets.outlines.players_dark[Player::Zero].clone()),
             transform,
             children![
                 (
                     Mesh3d(assets.meshes.sphere.clone()),
-                    MeshMaterial3d(assets.outlines.players_dark[Peer::Zero].clone()),
+                    MeshMaterial3d(assets.outlines.players_dark[Player::Zero].clone()),
                     Transform::from_translation(Vec3::new(0.0, -0.5, 0.0)).with_scale(Vec3::new(
                         1.0,
                         CURSOR_SCALE * transform.scale.y.recip(),
@@ -55,7 +57,7 @@ impl DragObject {
                 ),
                 (
                     Mesh3d(assets.meshes.sphere.clone()),
-                    MeshMaterial3d(assets.outlines.players_dark[Peer::Zero].clone()),
+                    MeshMaterial3d(assets.outlines.players_dark[Player::Zero].clone()),
                     Transform::from_translation(Vec3::new(0.0, 0.5, 0.0)).with_scale(Vec3::new(
                         1.0,
                         CURSOR_SCALE * transform.scale.y.recip(),

@@ -3,7 +3,6 @@ use crate::events::hover::NoBoxSelect;
 use crate::events::select_drag::{IgnoreSelectableObject, SelectDragTarget, SelectableObject};
 use crate::keybinds::Keybind;
 use crate::mat::{MAT_DELTA_X, MAT_DELTA_Z};
-use crate::net::{Peer, Peers};
 use crate::pile::Pile;
 use crate::spatial::Spatial;
 use crate::{CARD_THICKNESS, WORLD_FONT_SIZE};
@@ -35,18 +34,24 @@ use enum_map::{Enum, EnumMap};
 use enumset::EnumSet;
 use importer::card::{Player, SubCard};
 use importer::combat_damage::CombatData;
-#[derive(Enum, Clone, Copy, PartialEq, Encode, Decode)]
+#[derive(Enum, Clone, Copy, PartialEq, Eq, Hash, Encode, Decode)]
 pub enum CommanderCounter {
     None,
-    First(Peer),
-    Second(Peer),
+    First(Player),
+    Second(Player),
 }
 impl CommanderCounter {
-    pub fn peer(self) -> Option<Peer> {
+    pub fn peer(self) -> Option<Player> {
         Some(match self {
             CommanderCounter::None => return None,
             CommanderCounter::First(peer) | CommanderCounter::Second(peer) => peer,
         })
+    }
+    pub fn val(self) -> u8 {
+        match self {
+            CommanderCounter::None => 0,
+            CommanderCounter::First(p) | CommanderCounter::Second(p) => p.val(),
+        }
     }
 }
 #[derive(Component, Encode, Decode, Clone, Copy)]
@@ -56,17 +61,17 @@ pub struct LifeCounter {
 }
 #[derive(Event)]
 pub struct NewLifeCount {
-    pub peer: Peer,
+    pub peer: Player,
     pub commander: CommanderCounter,
     pub life: i64,
 }
 #[derive(Event)]
 pub struct NewExpectedDamage {
-    pub peer: Peer,
+    pub peer: Player,
 }
 #[derive(Resource, Default)]
 pub struct ExpectedDamage {
-    pub peers: EnumMap<Peer, CombatState>,
+    pub peers: EnumMap<Player, CombatState>,
 }
 #[derive(Default)]
 pub struct CombatState {
@@ -84,7 +89,7 @@ impl CombatState {
 }
 #[query_fn]
 pub fn update_expected_damage(
-    counters: Query<(&Peer, &Children, &LifeCounter)>,
+    counters: Query<(&Player, &Children, &LifeCounter)>,
     children: Query<&Children, Without<LifeCounter>>,
     mut expected: ResMut<ExpectedDamage>,
     piles: Query<&Pile>,
@@ -96,7 +101,7 @@ pub fn update_expected_damage(
         if counter.life_counter.commander != CommanderCounter::None {
             continue;
         }
-        let state = &mut expected.peers[*counter.peer];
+        let state = &mut expected.peers[*counter.player];
         let old = state.state.clone();
         state.state.clear();
         for child in counter.children {
@@ -121,7 +126,7 @@ pub fn update_expected_damage(
         some |= state.state != old;
     }
     if some {
-        for peer in Peer::iter() {
+        for peer in Player::iter() {
             commands.trigger(NewExpectedDamage { peer });
         }
     }
@@ -129,23 +134,21 @@ pub fn update_expected_damage(
 #[query_fn]
 pub fn on_expected_damage(
     event: On<NewExpectedDamage>,
-    counters: Query<(&Peer, &Children, &LifeCounter)>,
+    counters: Query<(&Player, &Children, &LifeCounter)>,
     mut texts: Query<(&mut CombatDamageText, &mut Text3d)>,
     expected: Res<ExpectedDamage>,
     piles: Query<&Pile>,
-    peers: Res<Peers>,
 ) {
     let counter = counters
         .iter()
-        .find(|c| *c.peer == event.peer && c.life_counter.commander.peer().is_none())
+        .find(|c| *c.player == event.peer && c.life_counter.commander.peer().is_none())
         .unwrap();
     let mut text = texts.get_mut(counter.children[1]).unwrap();
     let data = expected.peers[event.peer].sum(|e| piles.get(e).unwrap().first());
-    let player = peers.peer_to_player.get_by_left(event.peer);
     let total = expected
         .peers
         .values()
-        .map(|d| d.sum(|e| piles.get(e).unwrap().first()).lifegain[player])
+        .map(|d| d.sum(|e| piles.get(e).unwrap().first()).lifegain[event.peer])
         .sum::<u64>();
     let delta = total.strict_cast::<i64>() - data.damage;
     text.combat_damage_text.delta = delta;
@@ -154,12 +157,12 @@ pub fn on_expected_damage(
 #[query_fn]
 pub fn update_lifetotal(
     on: On<NewLifeCount>,
-    mut counters: Query<(&mut LifeCounter, &Peer, &Children)>,
+    mut counters: Query<(&mut LifeCounter, &Player, &Children)>,
     mut texts: Query<&mut Text3d>,
 ) {
     let mut counter = counters
         .iter_mut()
-        .find(|c| *c.peer == on.peer && c.life_counter.commander == on.commander)
+        .find(|c| *c.player == on.peer && c.life_counter.commander == on.commander)
         .unwrap();
     counter.life_counter.life = on.life;
     let mut text = texts.get_mut(counter.children[0]).unwrap();
@@ -170,31 +173,38 @@ pub struct CombatDamageText {
     pub delta: i64,
 }
 impl LifeCounter {
-    pub fn bundle(peer: Peer, commander: CommanderCounter, assets: &AssetManager) -> impl Bundle {
+    pub fn bundle(peer: Player, commander: CommanderCounter, assets: &AssetManager) -> impl Bundle {
         let (rev_x, rev_z) = match peer {
-            Peer::Zero => (false, false),
-            Peer::One => (true, false),
-            Peer::Two => (true, true),
-            Peer::Three => (false, true),
+            Player::Zero => (false, false),
+            Player::One => (true, false),
+            Player::Two => (true, true),
+            Player::Three => (false, true),
+            Player::None
+            | Player::Spectator
+            | Player::Four
+            | Player::Five
+            | Player::Six
+            | Player::Seven => todo!(),
         };
         let (mut x, mut z) = match commander {
             CommanderCounter::None => (MAT_DELTA_X / 2.0, MAT_DELTA_Z / 2.0),
-            CommanderCounter::First(Peer::Zero) => {
+            CommanderCounter::First(Player::Zero) => {
                 (7.0 * MAT_DELTA_X / 4.0, 3.0 * MAT_DELTA_Z / 4.0)
             }
-            CommanderCounter::First(Peer::One) => (7.0 * MAT_DELTA_X / 4.0, MAT_DELTA_Z / 4.0),
-            CommanderCounter::First(Peer::Two) => (5.0 * MAT_DELTA_X / 4.0, MAT_DELTA_Z / 4.0),
-            CommanderCounter::First(Peer::Three) => {
+            CommanderCounter::First(Player::One) => (7.0 * MAT_DELTA_X / 4.0, MAT_DELTA_Z / 4.0),
+            CommanderCounter::First(Player::Two) => (5.0 * MAT_DELTA_X / 4.0, MAT_DELTA_Z / 4.0),
+            CommanderCounter::First(Player::Three) => {
                 (5.0 * MAT_DELTA_X / 4.0, 3.0 * MAT_DELTA_Z / 4.0)
             }
-            CommanderCounter::Second(Peer::Zero) => {
+            CommanderCounter::Second(Player::Zero) => {
                 (3.0 * MAT_DELTA_Z / 4.0, 7.0 * MAT_DELTA_X / 4.0)
             }
-            CommanderCounter::Second(Peer::One) => (MAT_DELTA_Z / 4.0, 7.0 * MAT_DELTA_X / 4.0),
-            CommanderCounter::Second(Peer::Two) => (MAT_DELTA_Z / 4.0, 5.0 * MAT_DELTA_X / 4.0),
-            CommanderCounter::Second(Peer::Three) => {
+            CommanderCounter::Second(Player::One) => (MAT_DELTA_Z / 4.0, 7.0 * MAT_DELTA_X / 4.0),
+            CommanderCounter::Second(Player::Two) => (MAT_DELTA_Z / 4.0, 5.0 * MAT_DELTA_X / 4.0),
+            CommanderCounter::Second(Player::Three) => {
                 (3.0 * MAT_DELTA_Z / 4.0, 5.0 * MAT_DELTA_X / 4.0)
             }
+            _ => todo!(),
         };
         if rev_x {
             x = -x;
@@ -262,12 +272,18 @@ impl LifeCounter {
     }
 }
 pub fn startup_life_counters(mut commands: Commands, assets: AssetManager) {
-    for peer in EnumSet::<Peer>::all() {
+    for peer in EnumSet::<Player>::all() {
+        if peer.val() >= 4 {
+            continue;
+        }
         commands.spawn((
             LifeCounter::bundle(peer, CommanderCounter::None, &assets),
             SelectableObject,
         ));
-        for commander in EnumSet::<Peer>::all() {
+        for commander in EnumSet::<Player>::all() {
+            if commander.val() >= 4 {
+                continue;
+            }
             commands.spawn(LifeCounter::bundle(
                 peer,
                 CommanderCounter::First(commander),
@@ -284,7 +300,7 @@ pub fn startup_life_counters(mut commands: Commands, assets: AssetManager) {
 #[query_fn]
 pub fn life_counter_button(
     spatial: Spatial,
-    counters: Query<(&LifeCounter, &Peer)>,
+    counters: Query<(&LifeCounter, &Player)>,
     combat_damage: Query<&CombatDamageText>,
     parents: Query<&ChildOf>,
     keybinds: Res<ButtonInput<Keybind>>,
@@ -314,7 +330,7 @@ pub fn life_counter_button(
         counter.life_counter.life - delta
     };
     commands.trigger(NewLifeCount {
-        peer: *counter.peer,
+        peer: *counter.player,
         commander: counter.life_counter.commander,
         life,
     });

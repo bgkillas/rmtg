@@ -1,7 +1,7 @@
 use crate::focus::Focus;
 use crate::keybinds::Keybind;
 use crate::mat::{MAT_DELTA_Z, MAT_EDGE_Z, MAT_X};
-use crate::net::{Peer, Peers};
+use crate::net::Peers;
 use crate::spatial::Spatial;
 use crate::ui::menu::Menu;
 use crate::{CARD_HEIGHT, CARD_THICKNESS, MAT_WIDTH, START_Y, W};
@@ -17,7 +17,9 @@ use bevy_ecs::component::Component;
 use bevy_ecs::query::With;
 use bevy_ecs::system::{ParamSet, Single};
 use bevy_query_fn_macro::query_fn;
+use importer::card::Player;
 use std::f32::consts::PI;
+
 #[derive(Component, Default)]
 pub struct CameraVelocity {
     pub vec: Vec3,
@@ -92,12 +94,18 @@ pub fn camera_translation(
     }
 }
 #[must_use]
-pub fn default_cam_pos(n: Peer) -> Transform {
+pub fn default_cam_pos(n: Player) -> Transform {
     let (rev_x, rev_z) = match n {
-        Peer::Zero => (false, false),
-        Peer::One => (true, false),
-        Peer::Two => (true, true),
-        Peer::Three => (false, true),
+        Player::Zero => (false, false),
+        Player::One => (true, false),
+        Player::Two => (true, true),
+        Player::Three => (false, true),
+        Player::None
+        | Player::Spectator
+        | Player::Four
+        | Player::Five
+        | Player::Six
+        | Player::Seven => todo!(),
     };
     let x = if rev_x { -MAT_X } else { MAT_X };
     let z = if rev_z { -MAT_EDGE_Z } else { MAT_EDGE_Z };

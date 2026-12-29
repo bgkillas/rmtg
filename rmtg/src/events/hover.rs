@@ -3,7 +3,6 @@ use crate::drag::Dragging;
 use crate::events::repaint::{OUTLINES_START, SELECT_DRAG_START};
 use crate::focus::Hover;
 use crate::keybinds::Keybind;
-use crate::net::Peer;
 use crate::pile::Pile;
 use crate::shapes::ShapeOutline as _;
 use crate::shapes::drag_outline::DragOutline;
@@ -23,11 +22,8 @@ use bevy::shape::{Aabb2d, Aabb3d, BoundingVolume as _, IntersectsVolume as _};
 use bevy_ecs::event::Event;
 use bevy_ecs::system::{Res, ResMut, Single};
 use bevy_query_fn_macro::query_fn;
+use importer::card::Player;
 
-#[derive(Component, Clone)]
-pub struct Owner {
-    pub peer: Peer,
-}
 #[derive(Component, Clone)]
 pub struct Hoverable;
 #[derive(Component, Clone, Copy, Debug)]
@@ -67,11 +63,11 @@ pub fn add_hover(
     if is_pile.contains(event.entity) {
         for &child in &childs[OUTLINES_START..SELECT_DRAG_START] {
             let mut mat = query.get_mut(child).unwrap();
-            mat.0 = asset.outlines.players[Peer::Zero].clone();
+            mat.0 = asset.outlines.players[Player::Zero].clone();
         }
     } else {
         let mut mat = query.get_mut(childs[0]).unwrap();
-        mat.0 = asset.outlines.players[Peer::Zero].clone();
+        mat.0 = asset.outlines.players[Player::Zero].clone();
     }
     commands.entity(event.entity).insert(event.hovered);
 }
@@ -119,7 +115,7 @@ pub fn spawn_box_select(
         .spawn((
             BoxSelect { start: vec },
             Transform::from_translation(event.pos),
-            MeshMaterial3d(asset.outlines.players_dark[Peer::Zero].clone()),
+            MeshMaterial3d(asset.outlines.players_dark[Player::Zero].clone()),
         ))
         .id();
     commands.trigger(UpdateBoxSelect { entity, vec });

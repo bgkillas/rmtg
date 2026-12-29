@@ -12,6 +12,9 @@ use bevy_ecs::entity::Entity;
 use bevy_ecs::message::MessageWriter;
 use bevy_ecs::observer::On;
 use bevy_ecs::prelude::{Commands, Single, With};
+use bevy_ecs::system::In;
+use bevy_p2p::iroh::EndpointId;
+
 #[derive(Component)]
 pub struct TextMenu;
 #[derive(Component)]
@@ -91,4 +94,8 @@ pub fn text_message(
         .entity(*text_chat)
         .with_child(text_node(event.string.clone()));
     msgs.write(Scroll::down(*text_chat));
+}
+pub fn net_msg(In((peer, message)): In<(EndpointId, Box<str>)>) {
+    //TODO
+    _ = (peer, message);
 }

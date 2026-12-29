@@ -5,7 +5,7 @@ use crate::events::hover::{AddHover, HoverableUi, HoveredObject, RemoveHover};
 use crate::events::move_up::MoveUp;
 use crate::events::repaint::Repaint;
 use crate::focus::Hover;
-use crate::net::{Peer, Peers};
+use crate::net::Peers;
 use crate::pile::{ImageCard, Pile};
 use crate::spatial::Spatial;
 use crate::ui::alt_menu::AltMenu;
@@ -25,7 +25,7 @@ use bevy_ecs::observer::On;
 use bevy_ecs::query::{With, Without};
 use bevy_ecs::system::{Commands, Local, Query, Res, Single};
 use bevy_query_fn_macro::query_fn;
-use importer::card::SubCard;
+use importer::card::{Player, SubCard};
 
 const NAME_HEIGHT: f32 = 0.125;
 const HAND_OVERLAP: usize = 9;
@@ -84,7 +84,7 @@ pub fn update_hand_ui_height(
 #[query_fn]
 pub fn update_hand_ui(
     mut hand: Single<(&mut HandUi, Entity)>,
-    hands: Query<(&Hand, &Peer)>,
+    hands: Query<(&Hand, &Player)>,
     hand_card: Query<(&HandUiCard, Entity)>,
     piles: Query<&Pile>,
     peers: Res<Peers>,
@@ -93,7 +93,7 @@ pub fn update_hand_ui(
 ) {
     let hand_obj = hands
         .iter()
-        .find(|h| *h.peer == peers.my_id.unwrap_or_default())
+        .find(|h| *h.player == peers.my_id.unwrap_or_default())
         .unwrap();
     let hand_obj_hash = EntityHashSet::from_iter(hand_obj.hand.children.iter().copied());
     let hand_hash = EntityHashSet::from_iter(hand.hand_ui.children.iter().copied());
@@ -187,7 +187,7 @@ pub fn on_hand_unpressed(event: On<Remove<Pressed>>, mut commands: Commands) {
 }
 #[query_fn]
 pub fn move_card_hand_ui(
-    mut hands: Query<(&mut Hand, &Peer)>,
+    mut hands: Query<(&mut Hand, &Player)>,
     hand_ui: Single<&HandUi>,
     card: Single<(&HandUiCard, &RelativeCursorPosition, Entity, &Hovered), With<HandHold>>,
     mut transforms: Query<&mut Transform, With<Pile>>,
@@ -206,7 +206,7 @@ pub fn move_card_hand_ui(
     }
     let mut hand = hands
         .iter_mut()
-        .find(|h| *h.peer == peers.my_id.unwrap_or_default())
+        .find(|h| *h.player == peers.my_id.unwrap_or_default())
         .unwrap();
     let card_index = hand
         .hand
@@ -244,14 +244,14 @@ pub fn add_to_hand_ui(
     hovered: Single<(Entity, &Pile), (With<HoveredObject>, Without<InHand>)>,
     mouse: Res<ButtonInput<MouseButton>>,
     mut hand_ui: Single<(&mut HandUi, &RelativeCursorPosition, Entity)>,
-    mut hands: Query<(&mut Hand, &Peer)>,
+    mut hands: Query<(&mut Hand, &Player)>,
     peers: Res<Peers>,
     assets: AssetManager,
     mut commands: Commands,
 ) {
     let mut hand = hands
         .iter_mut()
-        .find(|h| *h.peer == peers.my_id.unwrap_or_default())
+        .find(|h| *h.player == peers.my_id.unwrap_or_default())
         .unwrap();
     if hovered.pile.len() != 1
         || !mouse.pressed(MouseButton::Left)

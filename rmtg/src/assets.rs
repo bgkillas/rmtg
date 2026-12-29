@@ -1,5 +1,4 @@
 #![expect(clippy::shadow_reuse)]
-use crate::net::Peer;
 use crate::shapes::deck_outline::DeckOutline;
 use crate::shapes::{
     NewShape as _, OUTLINE_COLOR, OUTLINE_DEPTH_BIAS, OUTLINE_RESOLUTION, Shape, ShapeOutline as _,
@@ -22,7 +21,7 @@ use bevy::pbr::StandardMaterial;
 use bevy::prelude::{CircularSector, Cylinder, Rectangle, Res, Resource, Ring};
 use enum_map::EnumMap;
 use importer::CARD_CORNER_RADIUS;
-use importer::card::Handles;
+use importer::card::{Handles, Player};
 use importer::image::parse_bytes;
 use std::f32::consts::{FRAC_1_SQRT_2, PI};
 #[derive(SystemParam)]
@@ -35,8 +34,8 @@ pub struct AssetManager<'w> {
 #[derive(Resource)]
 pub struct OutlineMaterials {
     pub default: Handle<StandardMaterial>,
-    pub players: EnumMap<Peer, Handle<StandardMaterial>>,
-    pub players_dark: EnumMap<Peer, Handle<StandardMaterial>>,
+    pub players: EnumMap<Player, Handle<StandardMaterial>>,
+    pub players_dark: EnumMap<Player, Handle<StandardMaterial>>,
 }
 #[derive(Resource)]
 pub struct ShapeMeshes {
@@ -84,27 +83,17 @@ impl OutlineMaterials {
                 depth_bias: OUTLINE_DEPTH_BIAS,
                 ..StandardMaterial::default()
             }),
-            players: EnumMap::from_fn(|i| {
+            players: EnumMap::<Player, _>::from_fn(|i| {
                 materials.add(StandardMaterial {
-                    base_color: PLAYER[match i {
-                        Peer::Zero => 0,
-                        Peer::One => 1,
-                        Peer::Two => 2,
-                        Peer::Three => 3,
-                    }],
+                    base_color: PLAYER[i.val().min(3) as usize],
                     unlit: true,
                     depth_bias: OUTLINE_DEPTH_BIAS,
                     ..StandardMaterial::default()
                 })
             }),
-            players_dark: EnumMap::from_fn(|i| {
+            players_dark: EnumMap::<Player, _>::from_fn(|i| {
                 materials.add(StandardMaterial {
-                    base_color: PLAYER_DARK[match i {
-                        Peer::Zero => 0,
-                        Peer::One => 1,
-                        Peer::Two => 2,
-                        Peer::Three => 3,
-                    }],
+                    base_color: PLAYER_DARK[i.val().min(3) as usize],
                     unlit: true,
                     depth_bias: OUTLINE_DEPTH_BIAS,
                     ..StandardMaterial::default()

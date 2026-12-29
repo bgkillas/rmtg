@@ -1,7 +1,7 @@
 use crate::drag::Dragging;
 use crate::events::gravity::NewGravity;
 use crate::mat::{MAT_DELTA_X, MAT_EDGE_Z};
-use crate::net::{GlobalId, Peer};
+use crate::net::GlobalId;
 use crate::physics::{GRAVITY, WorldLayer};
 use crate::pile::Pile;
 use crate::spatial::Spatial;
@@ -30,16 +30,22 @@ pub struct Hand {
 }
 #[derive(Component, Copy, Clone)]
 pub struct InHand {
-    pub peer: Peer,
+    pub peer: Player,
 }
 #[derive(Component, Copy, Clone)]
 pub struct InHandWait;
-pub fn hand_transform(peer: Peer) -> Transform {
+pub fn hand_transform(peer: Player) -> Transform {
     let (rev_x, rev_z) = match peer {
-        Peer::Zero => (false, false),
-        Peer::One => (true, false),
-        Peer::Two => (true, true),
-        Peer::Three => (false, true),
+        Player::Zero => (false, false),
+        Player::One => (true, false),
+        Player::Two => (true, true),
+        Player::Three => (false, true),
+        Player::None
+        | Player::Spectator
+        | Player::Four
+        | Player::Five
+        | Player::Six
+        | Player::Seven => todo!(),
     };
     let mut x = MAT_DELTA_X + MAT_WIDTH / 2.0;
     let mut z = MAT_EDGE_Z + CARD_HEIGHT / 2.0;
@@ -56,7 +62,7 @@ pub fn hand_transform(peer: Peer) -> Transform {
     t
 }
 impl Hand {
-    pub fn bundle(peer: Peer) -> impl Bundle {
+    pub fn bundle(peer: Player) -> impl Bundle {
         let collider = ColliderAabb::new(
             hand_transform(peer).translation,
             Vec3::new(4.0 * CARD_WIDTH, CARD_HEIGHT, CARD_HEIGHT / 4.0),
@@ -72,26 +78,26 @@ impl Hand {
 }
 #[query_fn]
 pub fn hand_startup(mut commands: Commands) {
-    commands.spawn(Hand::bundle(Peer::Zero));
-    commands.spawn(Hand::bundle(Peer::One));
-    commands.spawn(Hand::bundle(Peer::Two));
-    commands.spawn(Hand::bundle(Peer::Three));
+    commands.spawn(Hand::bundle(Player::Zero));
+    commands.spawn(Hand::bundle(Player::One));
+    commands.spawn(Hand::bundle(Player::Two));
+    commands.spawn(Hand::bundle(Player::Three));
 }
 #[query_fn]
 pub fn add_to_hand(
     event: On<Insert<InHand>>,
     cards: Query<&InHand>,
-    mut hands: Query<(&mut Hand, &Peer)>,
+    mut hands: Query<(&mut Hand, &Player)>,
     mut vels: Query<(&mut LinearVelocity, &mut AngularVelocity, &Transform)>,
     mut commands: Commands,
     dragging: Query<(), With<Dragging>>,
 ) {
     let card = cards.get(event.entity).unwrap();
-    let mut hand = hands.iter_mut().find(|q| *q.peer == card.peer).unwrap();
+    let mut hand = hands.iter_mut().find(|q| *q.player == card.peer).unwrap();
     let mut vel = vels.get_mut(event.entity).unwrap();
     if !hand.hand.children.contains(&event.entity) {
         if dragging.contains(event.entity) {
-            let hand_transform = hand_transform(*hand.peer);
+            let hand_transform = hand_transform(*hand.player);
             let i = get_pos(
                 hand.hand.children.len() + 1,
                 (hand_transform.rotation.inverse()
@@ -115,11 +121,11 @@ pub fn add_to_hand(
 pub fn remove_from_hand(
     event: On<Remove<InHand>>,
     cards: Query<&InHand>,
-    mut hands: Query<(&mut Hand, &Peer)>,
+    mut hands: Query<(&mut Hand, &Player)>,
     mut commands: Commands,
 ) {
     let card = cards.get(event.entity).unwrap();
-    let mut hand = hands.iter_mut().find(|q| *q.peer == card.peer).unwrap();
+    let mut hand = hands.iter_mut().find(|q| *q.player == card.peer).unwrap();
     hand.hand.children.retain(|&e| e != event.entity);
     if event.trigger().new_archetype.is_none() {
         return;
@@ -153,12 +159,12 @@ fn get_pos(total: usize, x: f32) -> usize {
 }
 #[query_fn]
 pub fn update_hand(
-    mut hands: Query<(&mut Hand, &Peer)>,
+    mut hands: Query<(&mut Hand, &Player)>,
     mut transforms: Query<&mut Transform>,
     dragging: Query<(), With<Dragging>>,
 ) {
     for mut hand in hands.iter_mut() {
-        let hand_transform = hand_transform(*hand.peer);
+        let hand_transform = hand_transform(*hand.player);
         for (i, &ent) in hand.hand.children.iter().enumerate() {
             if !dragging.contains(ent) {
                 continue;
@@ -185,7 +191,7 @@ pub fn update_hand(
 }
 #[query_fn]
 pub fn add_near_to_hand(
-    hands: Query<(&Hand, &Peer)>,
+    hands: Query<(&Hand, &Player)>,
     piles: Query<&Pile>,
     wait: Query<(), With<InHandWait>>,
     mut commands: Commands,
@@ -202,7 +208,7 @@ pub fn add_near_to_hand(
                 {
                     set.insert(ent);
                     if !hand.hand.children.contains(&ent) {
-                        commands.entity(ent).insert(InHand { peer: *hand.peer });
+                        commands.entity(ent).insert(InHand { peer: *hand.player });
                     }
                 }
                 true

@@ -1,5 +1,5 @@
 use crate::assets::AssetManager;
-use crate::net::{Endpoint, Peer};
+use crate::net::Endpoint;
 use crate::{CARD_THICKNESS, CARD_WIDTH};
 use avian3d::parry::glamx::Vec3;
 use bevy::mesh::Mesh3d;
@@ -12,6 +12,8 @@ use bevy_ecs::query::{With, Without};
 use bevy_ecs::system::{Commands, Query};
 use bevy_p2p::iroh::EndpointId;
 use bevy_query_fn_macro::query_fn;
+use importer::card::Player;
+
 #[derive(Component)]
 pub struct CameraIndicator;
 #[derive(Component)]
@@ -24,7 +26,7 @@ impl CameraIndicator {
             Endpoint::from(peer),
             Transform::from_translation(pos).with_scale(Vec3::splat(CARD_WIDTH / 2.0)),
             Mesh3d(assets.meshes.sphere.clone()),
-            MeshMaterial3d(assets.outlines.players[Peer::Zero].clone()),
+            MeshMaterial3d(assets.outlines.players[Player::Zero].clone()),
         )
     }
 }
@@ -35,7 +37,7 @@ impl CursorIndicator {
             Endpoint::from(peer),
             Transform::from_translation(pos).with_scale(Vec3::splat(CURSOR_SCALE)),
             Mesh3d(assets.meshes.sphere.clone()),
-            MeshMaterial3d(assets.outlines.players[Peer::Zero].clone()),
+            MeshMaterial3d(assets.outlines.players[Player::Zero].clone()),
         )
     }
 }
@@ -53,6 +55,7 @@ pub fn move_camera(
     mut commands: Commands,
     assets: AssetManager,
 ) {
+    //TODO
     _ = ping;
     if let Some(mut camera) = cameras.iter_mut().find(|c| c.endpoint.peer == peer) {
         camera.transform.translation = camera_pos;

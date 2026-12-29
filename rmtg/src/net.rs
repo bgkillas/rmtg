@@ -4,10 +4,12 @@ use crate::events::life_counter::{LifeCounter, set_life_counter};
 use crate::events::ping_drag::{
     add_player_select_drag, player_select_drag, remove_player_select_drag,
 };
+use crate::events::save_states::{PileState, SaveState, set_save_state};
 use crate::keybinds::Keybind;
-use crate::pile::{Pile, spawn_pile};
+use crate::pile::{Pile, set_pile_state, spawn_pile};
 use crate::shapes::{Shape, spawn_shape};
 use crate::spatial::Spatial;
+use crate::ui::chat::net_msg;
 use avian3d::prelude::{AngularVelocity, LinearVelocity};
 use bevy::input::ButtonInput;
 use bevy::log::info;
@@ -21,14 +23,12 @@ use bevy_p2p::iroh::EndpointId;
 use bevy_p2p::iroh_res::Compression;
 use bevy_p2p::message::{MessageReceived, Net};
 use bevy_query_fn_macro::query_fn;
-use bimap::BiHashMap;
-use enum_map::{Enum, EnumMap};
-use enumset::EnumSetType;
 use importer::card::Player;
 use importer::coder::DataCoder;
 use rand::RngExt as _;
 use rand::rngs::StdRng;
 use rustc_hash::FxBuildHasher;
+use std::collections::HashMap;
 
 #[derive(Encode, Decode)]
 pub enum Msg {
@@ -38,6 +38,9 @@ pub enum Msg {
         #[bitcode(with = "DataCoder<Vec3>")]
         cursor: Vec3,
         ping: bool,
+    },
+    Chat {
+        message: Box<str>,
     },
     Shape {
         global_id: GlobalId,
@@ -73,7 +76,14 @@ pub enum Msg {
         from: GlobalId,
         to: GlobalId,
     },
-    Transform {
+    SetPileState {
+        global_id: GlobalId,
+        state: PileState,
+    },
+    SaveState {
+        state: SaveState,
+    },
+    SetTransform {
         global_id: GlobalId,
         #[bitcode(with = "DataCoder<Transform>")]
         transform: Transform,
@@ -123,7 +133,7 @@ pub fn receive_message(
             } => {
                 commands.run_system_cached_with(spawn_pile, (msg.peer, global_id, pile.clone()));
             }
-            Msg::Transform {
+            Msg::SetTransform {
                 global_id,
                 transform,
                 linear_velocity,
@@ -163,6 +173,19 @@ pub fn receive_message(
             }
             Msg::RemoveSelectDrag { from, to } => {
                 commands.run_system_cached_with(remove_player_select_drag, (msg.peer, from, to));
+            }
+            Msg::SetPileState {
+                global_id,
+                ref state,
+            } => {
+                commands
+                    .run_system_cached_with(set_pile_state, (msg.peer, global_id, state.clone()));
+            }
+            Msg::SaveState { ref state } => {
+                commands.run_system_cached_with(set_save_state, (msg.peer, state.clone()));
+            }
+            Msg::Chat { ref message } => {
+                commands.run_system_cached_with(net_msg, (msg.peer, message.clone()));
             }
         }
     }
@@ -221,54 +244,11 @@ impl From<EndpointId> for Endpoint {
         Self { peer }
     }
 }
-#[derive(Enum, EnumSetType, Component, Default, Debug, Hash, Encode, Decode)]
-pub enum Peer {
-    #[default]
-    Zero,
-    One,
-    Two,
-    Three,
-}
-impl Peer {
-    pub fn iter() -> impl Iterator<Item = Self> {
-        [Self::Zero, Self::One, Self::Two, Self::Three].into_iter()
-    }
-    pub fn new(id: usize) -> Self {
-        match id {
-            0 => Peer::Zero,
-            1 => Peer::One,
-            2 => Peer::Two,
-            3 => Peer::Three,
-            _ => unreachable!(),
-        }
-    }
-}
 #[derive(Resource, Default)]
 pub struct Peers {
     pub my_endpoint: Option<Endpoint>,
-    pub my_id: Option<Peer>,
-    pub peer_to_id: BiHashMap<Peer, EndpointId, FxBuildHasher, FxBuildHasher>,
-    pub peer_to_player: BiEnumMap<Peer, Player>,
-}
-impl Default for BiEnumMap<Peer, Player> {
-    fn default() -> Self {
-        Self {
-            left: EnumMap::from_array([Player::Zero, Player::One, Player::Two, Player::Three]),
-            right: EnumMap::from_array([Peer::Zero, Peer::One, Peer::Two, Peer::Three]),
-        }
-    }
-}
-pub struct BiEnumMap<A: Enum + Copy, B: Enum + Copy> {
-    left: EnumMap<A, B>,
-    right: EnumMap<B, A>,
-}
-impl<A: Enum + Copy, B: Enum + Copy> BiEnumMap<A, B> {
-    pub fn get_by_left(&self, left: A) -> B {
-        self.left[left]
-    }
-    pub fn get_by_right(&self, right: B) -> A {
-        self.right[right]
-    }
+    pub my_id: Option<Player>,
+    pub endpoint_to_id: HashMap<EndpointId, Player, FxBuildHasher>,
 }
 pub fn connect_failed(event: On<ConnectFailed>) {
     info!("{} failed", event.peer.fmt_short());

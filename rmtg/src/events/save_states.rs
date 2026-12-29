@@ -1,9 +1,7 @@
-#![expect(clippy::large_unopt_stack_frames)]
 use crate::assets::AssetManager;
 use crate::events::life_counter::{CommanderCounter, LifeCounter, NewLifeCount};
 use crate::events::ping_drag::DragObject;
 use crate::events::select_drag::{SelectDrag, TempSelect};
-use crate::net::Peer;
 use crate::pile::Pile;
 use crate::shapes::Shape;
 use bevy::log::warn;
@@ -13,15 +11,17 @@ use bevy_ecs::event::Event;
 use bevy_ecs::observer::On;
 use bevy_ecs::query::{Or, With, Without};
 use bevy_ecs::resource::Resource;
-use bevy_ecs::system::{Commands, Local, Query, ResMut};
+use bevy_ecs::system::{Commands, In, Local, Query, ResMut};
 use bevy_p2p::bitcode::{self, Decode, Encode};
+use bevy_p2p::iroh::EndpointId;
 use bevy_query_fn_macro::query_fn;
 use circular_buffer::FixedCircularBuffer;
-use enum_map::EnumMap;
 use importer::card::{CardAttributes, Commander, Player, SubCard};
 use importer::coder::DataCoder;
 use importer::scryfall::{CACHE, Quality};
 use importer::uuid::Uuid;
+use rustc_hash::FxBuildHasher;
+use std::collections::HashMap;
 #[cfg(not(target_family = "wasm"))]
 use std::time::{SystemTime, UNIX_EPOCH};
 #[cfg(target_family = "wasm")]
@@ -36,15 +36,15 @@ pub struct SaveStates {
 pub struct SaveState {
     pub dices: Box<[ShapeState]>,
     pub piles: Box<[PileState]>,
-    #[bitcode(with = "crate::coder::DataCoder<EnumMap<Peer, EnumMap<CommanderCounter, i64>>>")]
-    pub life_counters: EnumMap<Peer, EnumMap<CommanderCounter, i64>>,
+    pub life_counters:
+        HashMap<Player, HashMap<CommanderCounter, i64, FxBuildHasher>, FxBuildHasher>,
     pub select_drags: Box<[SelectDragState]>,
 }
 #[derive(Encode, Decode, Clone, Copy)]
 pub enum SelectDragEntity {
     Dice(u32),
     Pile(u32),
-    LifeCounter(Peer),
+    LifeCounter(Player),
 }
 #[derive(Encode, Decode, Clone)]
 pub struct SelectDragState {
@@ -80,7 +80,7 @@ pub fn update_save_states(
     mut states: ResMut<SaveStates>,
     dice_query: Query<(&Shape, &Transform, Entity)>,
     pile_query: Query<(&Pile, &Transform, Entity)>,
-    life_counters_query: Query<(&LifeCounter, &Peer, Entity)>,
+    life_counters_query: Query<(&LifeCounter, &Player)>,
     select_drags_query: Query<&SelectDrag, Without<TempSelect>>,
     mut last: Local<f64>,
     mut commands: Commands,
@@ -142,7 +142,7 @@ pub fn update_save_states(
                     pile_query.iter().position(|q| q.entity == entity).unwrap() as u32
                 )
             } else if let Ok(life_counter) = life_counters_query.get(entity) {
-                SelectDragEntity::LifeCounter(*life_counter.peer)
+                SelectDragEntity::LifeCounter(*life_counter.player)
             } else {
                 unreachable!()
             }
@@ -152,16 +152,14 @@ pub fn update_save_states(
         let state = SelectDragState { source, target };
         select_drags.push(state);
     }
-    let life_counters = EnumMap::from_fn(|peer| {
-        EnumMap::from_fn(|c| {
-            life_counters_query
-                .iter()
-                .find(|q| *q.peer == peer && c == q.life_counter.commander)
-                .unwrap()
-                .life_counter
-                .life
-        })
-    });
+    let mut life_counters =
+        HashMap::<Player, HashMap<CommanderCounter, i64, FxBuildHasher>, FxBuildHasher>::default();
+    for counter in life_counters_query {
+        life_counters
+            .entry(*counter.player)
+            .or_default()
+            .insert(counter.life_counter.commander, counter.life_counter.life);
+    }
     let state = SaveState {
         dices: Box::from(dices),
         piles: Box::from(piles),
@@ -193,7 +191,7 @@ impl ApplySaveState {
 pub fn apply_save_state(
     apply: On<ApplySaveState>,
     mut commands: Commands,
-    life_counters_query: Query<(&LifeCounter, &Peer, Entity)>,
+    life_counters_query: Query<(&LifeCounter, &Player, Entity)>,
     assets: AssetManager,
 ) {
     commands.despawn_all::<Or<(With<Shape>, With<Pile>)>>();
@@ -229,8 +227,8 @@ pub fn apply_save_state(
         dice_state.shape.insert(&assets, &mut ent);
         dices.push(ent.id());
     }
-    for (peer, map) in &apply.state.life_counters {
-        for (commander, &life) in map {
+    for (&peer, map) in &apply.state.life_counters {
+        for (&commander, &life) in map {
             commands.trigger(NewLifeCount {
                 peer,
                 commander,
@@ -246,7 +244,7 @@ pub fn apply_save_state(
                 SelectDragEntity::LifeCounter(peer) => {
                     life_counters_query
                         .iter()
-                        .find(|q| *q.peer == peer && q.life_counter.commander.peer().is_none())
+                        .find(|q| *q.player == peer && q.life_counter.commander.peer().is_none())
                         .unwrap()
                         .entity
                 }
@@ -264,4 +262,9 @@ pub fn apply_save_state(
             DragObject::empty(&assets),
         ));
     }
+}
+#[query_fn]
+pub fn set_save_state(In((peer, state)): In<(EndpointId, SaveState)>) {
+    //TODO
+    _ = (peer, state);
 }

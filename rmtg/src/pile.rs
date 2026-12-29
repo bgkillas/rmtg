@@ -2,8 +2,9 @@ use crate::app::Client;
 use crate::assets::{AssetManager, register_card};
 use crate::events::hover::Hoverable;
 use crate::events::repaint::Repaint;
+use crate::events::save_states::PileState;
 use crate::events::select_drag::SelectableObject;
-use crate::net::{GlobalId, Peer};
+use crate::net::GlobalId;
 use crate::physics::physics_base;
 use crate::{CARD_HEIGHT, CARD_THICKNESS, CARD_WIDTH};
 use avian3d::prelude::{Collider, CollisionEventsEnabled};
@@ -20,7 +21,7 @@ use bevy_p2p::bitcode::{self, Decode, Encode};
 use bevy_p2p::iroh::EndpointId;
 use bevy_p2p::runtime::Runtime;
 use bevy_query_fn_macro::query_fn;
-use importer::card::{Card, CardIter, CardIterMut, Handles, Layout, MaybeHandles, SubCard};
+use importer::card::{Card, CardIter, CardIterMut, Handles, Layout, MaybeHandles, Player, SubCard};
 use importer::scryfall::{CACHE, IMAGES_IN_PROGRESS, IMAGES_TO_PROCESS, Quality};
 use importer::uuid::Uuid;
 use itertools::Either;
@@ -95,7 +96,7 @@ impl Pile {
     #[must_use]
     pub fn bundle(self) -> impl Bundle {
         (
-            Peer::Zero,
+            Player::Zero,
             self.collider(),
             self,
             physics_base(),
@@ -717,4 +718,9 @@ pub fn register_cards(
 pub fn spawn_pile(In((peer, global_id, pile)): In<(EndpointId, GlobalId, Pile)>) {
     //TODO
     _ = (peer, global_id, pile);
+}
+#[query_fn]
+pub fn set_pile_state(In((peer, global_id, state)): In<(EndpointId, GlobalId, PileState)>) {
+    //TODO
+    _ = (peer, global_id, state);
 }

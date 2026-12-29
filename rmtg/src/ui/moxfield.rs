@@ -2,7 +2,6 @@ use crate::app::Client;
 use crate::events::move_up::MoveUp;
 use crate::events::scroll::{Scroll, Scrollable};
 use crate::mat::PlayMat;
-use crate::net::Peer;
 use crate::pile::Pile;
 use crate::ui::buttons::button;
 use crate::ui::menu::{Menu, SetMenu};
@@ -30,6 +29,7 @@ use bevy_p2p::runtime::Runtime;
 use bevy_query_fn_macro::query_fn;
 use bevy_reflect::prelude::ReflectDefault;
 use bevy_settings::SaveSettings;
+use importer::card::Player;
 use importer::moxfield::{Boards, DeckId, MaybeBoards, MoxfieldDeck};
 #[derive(Resource, SettingsGroup, Default, Reflect)]
 #[reflect(Resource, SettingsGroup, Default)]
@@ -207,11 +207,11 @@ fn on_deck_get(
 pub fn spawn_boards(
     boards: On<Boards>,
     mut commands: Commands,
-    playmats: Query<(&Peer, &Transform), With<PlayMat>>,
+    playmats: Query<(&Player, &Transform), With<PlayMat>>,
 ) {
     let mut transform = *playmats
         .iter()
-        .find(|p| *p.peer == Peer::Zero)
+        .find(|p| *p.player == Player::Zero)
         .unwrap()
         .transform;
     for pile in boards.iter() {

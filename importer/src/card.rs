@@ -5,6 +5,7 @@ use bevy::asset::{Handle, StrongHandle};
 use bevy::image::Image;
 use bevy::log::warn;
 use bevy::pbr::StandardMaterial;
+use bevy::prelude::Component;
 use bevy::ui::widget::ImageNode;
 use bitcode::{Decode, Encode};
 use enum_map::{Enum, EnumMap};
@@ -66,13 +67,53 @@ pub enum Commander {
     First,
     Second,
 }
-#[derive(Enum, Debug, Default, Encode, Decode, Clone, Copy, Hash, PartialEq, Eq)]
+#[derive(EnumSetType, Enum, Debug, Default, Encode, Decode, Hash, Component)]
 pub enum Player {
     #[default]
     Zero,
     One,
     Two,
     Three,
+    Four,
+    Five,
+    Six,
+    Seven,
+    Spectator = 254,
+    None = 255,
+}
+impl Player {
+    pub fn val(self) -> u8 {
+        match self {
+            Self::Zero => 0,
+            Self::One => 1,
+            Self::Two => 2,
+            Self::Three => 3,
+            Self::Four => 4,
+            Self::Five => 5,
+            Self::Six => 6,
+            Self::Seven => 7,
+            Self::Spectator => u8::MAX - 1,
+            Self::None => u8::MAX,
+        }
+    }
+    pub fn new(n: usize) -> Self {
+        match n {
+            0 => Self::Zero,
+            1 => Self::One,
+            2 => Self::Two,
+            3 => Self::Three,
+            4 => Self::Four,
+            5 => Self::Five,
+            6 => Self::Six,
+            7 => Self::Seven,
+            254 => Self::Spectator,
+            255 => Self::None,
+            _ => unreachable!(),
+        }
+    }
+    pub fn iter() -> impl Iterator<Item = Self> {
+        (0..8).map(Self::new)
+    }
 }
 #[derive(Debug, Default, Encode, Decode)]
 pub struct SubCard {
