@@ -1535,7 +1535,7 @@ checksum = "bff34eb29ff4b8a8688bc7299f14fb6b597461ca80fec03ed7d22939ab33e48f"
 [[package]]
 name = "bevy_p2p"
 version = "0.1.0"
-source = "git+https://github.com/bgkillas/bevy_p2p#b1db5918b1689319e5a816100d500d759100183c"
+source = "git+https://github.com/bgkillas/bevy_p2p#f8fd66be2254b17a05c6a2ee0a063c8bf25065fd"
 dependencies = [
  "bevy_app",
  "bevy_ecs",
@@ -4259,9 +4259,9 @@ dependencies = [
 
 [[package]]
 name = "hyper-util"
-version = "0.1.22"
+version = "0.1.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "94af64f0498600fb68aac31ebe9a148489f3f12b989fc22072be2b82368e268a"
+checksum = "3ed6bc133d1596e01ed1c7cffec4c4e3cf6de9ff0e22bd3e805c89977614a2a7"
 dependencies = [
  "base64 0.23.1",
  "bytes",
@@ -6571,13 +6571,13 @@ checksum = "b4596b6d070b27117e987119b4dac604f3c58cfb0b191112e24771b2faeac1a6"
 
 [[package]]
 name = "plist"
-version = "1.11.0"
+version = "1.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "24b7d8d5181a0c291c2d97c98490da4bc3bd8968c4826523d80f6f5b04e60a0e"
+checksum = "ee9ed0a8a14bf6932f200f29e14f7cd3e63d6a446d21af7429a9058c8d52376c"
 dependencies = [
  "base64 0.23.1",
  "indexmap",
- "quick-xml 0.42.0",
+ "quick-xml 0.43.0",
  "serde",
  "time",
 ]
@@ -6842,9 +6842,9 @@ dependencies = [
 
 [[package]]
 name = "quick-xml"
-version = "0.42.0"
+version = "0.43.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "41b1177fdf999d2321d3fb46ff47159d9c1fb9ad66a4879f8c50a0b504615e9b"
+checksum = "d2163a4eb88ec81db00536d33b0a98bc395555c95c6df9da1e5e12b9733b40d7"
 dependencies = [
  "memchr",
 ]
@@ -7158,9 +7158,9 @@ checksum = "19b30a45b0cd0bcca8037f3d0dc3421eaf95327a17cad11964fb8179b4fc4832"
 
 [[package]]
 name = "reqwest"
-version = "0.13.5"
+version = "0.13.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "16a1cfa75cc186dd73d5818e510e042e40927bccc9c236b061cea97e1eb08029"
+checksum = "0e0653e9e1f72c9407e6ce9b60f1b71b1a8a1d73ad6ba82a8060205ac785ebe6"
 dependencies = [
  "base64 0.23.1",
  "bytes",
@@ -8486,15 +8486,16 @@ dependencies = [
 
 [[package]]
 name = "tower-http"
-version = "0.6.11"
+version = "0.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4cfcf7e2740e6fc6d4d688b4ef00650406bb94adf4731e43c096c3a19fe40840"
+checksum = "08a05a66a4fdd61cbbe0a1d755ffe0ca6aba159dd4820936a0ff8a8278245b9c"
 dependencies = [
  "bitflags 2.13.3",
  "bytes",
  "futures-util",
  "http",
  "http-body",
+ "percent-encoding",
  "pin-project-lite",
  "tower",
  "tower-layer",

@@ -3,7 +3,7 @@ use crate::combat_damage::CombatData;
 use enum_map::EnumMap;
 use std::num::NonZero;
 fn e(array: [u64; 4]) -> EnumMap<Player, u64> {
-    EnumMap::from_array(array)
+    EnumMap::<Player, _>::from_fn(|f| array.get(f.val() as usize).copied().unwrap_or_default())
 }
 #[test]
 pub fn test_combat_damage() {
