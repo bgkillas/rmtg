@@ -14,14 +14,14 @@ use avian3d::prelude::{AngularVelocity, LinearVelocity};
 use bevy::input::ButtonInput;
 use bevy::log::info;
 use bevy::math::Vec3;
-use bevy::prelude::{Component, PopulatedMessageReader, Resource, Transform};
+use bevy::prelude::{Component, Resource, Transform};
 use bevy_ecs::observer::On;
-use bevy_ecs::system::{Commands, In, Res};
+use bevy_ecs::system::{Commands, In, Res, ResMut};
 use bevy_p2p::bitcode::{self, Decode, Encode};
 use bevy_p2p::events::{ConnectFailed, PeerConnected, PeerDisconnected};
 use bevy_p2p::iroh::EndpointId;
 use bevy_p2p::iroh_res::Compression;
-use bevy_p2p::message::{MessageReceived, Net};
+use bevy_p2p::message::{Messages, Net};
 use bevy_query_fn_macro::query_fn;
 use importer::card::Player;
 use importer::coder::DataCoder;
@@ -111,11 +111,8 @@ pub fn net_update(net: Net<Msg>, spatial: Spatial, keybinds: Res<ButtonInput<Key
         );
     }
 }
-pub fn receive_message(
-    mut reader: PopulatedMessageReader<MessageReceived<Msg>>,
-    mut commands: Commands,
-) {
-    for msg in reader.read() {
+pub fn receive_message(mut reader: ResMut<Messages<Msg>>, mut commands: Commands) {
+    for msg in reader.messages.drain(..) {
         match msg.message {
             Msg::Camera {
                 camera,
@@ -127,11 +124,8 @@ pub fn receive_message(
             Msg::Shape { global_id, shape } => {
                 commands.run_system_cached_with(spawn_shape, (msg.peer, global_id, shape));
             }
-            Msg::Pile {
-                global_id,
-                ref pile,
-            } => {
-                commands.run_system_cached_with(spawn_pile, (msg.peer, global_id, pile.clone()));
+            Msg::Pile { global_id, pile } => {
+                commands.run_system_cached_with(spawn_pile, (msg.peer, global_id, pile));
             }
             Msg::SetTransform {
                 global_id,
@@ -159,8 +153,8 @@ pub fn receive_message(
             Msg::RequestOwnership { global_id } => {
                 commands.run_system_cached_with(request_ownership, (msg.peer, global_id));
             }
-            Msg::Hand { player, ref list } => {
-                commands.run_system_cached_with(set_hand, (msg.peer, player, list.clone()));
+            Msg::Hand { player, list } => {
+                commands.run_system_cached_with(set_hand, (msg.peer, player, list));
             }
             Msg::SelectPlayer { player } => {
                 commands.run_system_cached_with(select_player, (msg.peer, player));
@@ -174,18 +168,14 @@ pub fn receive_message(
             Msg::RemoveSelectDrag { from, to } => {
                 commands.run_system_cached_with(remove_player_select_drag, (msg.peer, from, to));
             }
-            Msg::SetPileState {
-                global_id,
-                ref state,
-            } => {
-                commands
-                    .run_system_cached_with(set_pile_state, (msg.peer, global_id, state.clone()));
+            Msg::SetPileState { global_id, state } => {
+                commands.run_system_cached_with(set_pile_state, (msg.peer, global_id, state));
             }
-            Msg::SaveState { ref state } => {
-                commands.run_system_cached_with(set_save_state, (msg.peer, state.clone()));
+            Msg::SaveState { state } => {
+                commands.run_system_cached_with(set_save_state, (msg.peer, state));
             }
-            Msg::Chat { ref message } => {
-                commands.run_system_cached_with(net_msg, (msg.peer, message.clone()));
+            Msg::Chat { message } => {
+                commands.run_system_cached_with(net_msg, (msg.peer, message));
             }
         }
     }

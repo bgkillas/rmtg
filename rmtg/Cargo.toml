@@ -28,12 +28,12 @@ avian3d = {version = "0.8.0", git="https://github.com/avianphysics/avian", featu
 bevy_rich_text3d = {version = "0.8.0", git = "https://github.com/mintlu8/bevy_rich_text3d", default-features = false, features = []}
 bevy_p2p = {git = "https://github.com/bgkillas/bevy_p2p"}
 bevy_query_fn_macro = {git = "https://github.com/bgkillas/bevy_query_fn_macro"}
-rand = { version = "0.10.3", default-features = false, features = ["std", "alloc", "simd_support", "sys_rng", "std_rng"] }
+rand = { version = "0.10.5", default-features = false, features = ["std", "alloc", "simd_support", "sys_rng", "std_rng"] }
 #ucalc_lib = {git = "https://github.com/bgkillas/ucalc"}
 importer = {workspace = true}
 #bevy_microphone = {git = "https://github.com/bgkillas/bevy_microphone", optional = true}
 #rodio = {version = "0.22.2",default-features = false, optional = true}
-rustc-hash = "2.1.3"
+rustc-hash = "2.1.5"
 fdlimit = "0.3.0"
 itertools = "0.16.0"
 bevy_ecs = "0.20.1"
@@ -42,17 +42,16 @@ bevy-settings = "0.20.1"
 bevy_framepace = {version = "0.23.0", git="https://github.com/aevyrie/bevy_framepace"}
 futures = "0.3.34"
 circular-buffer = "2.0.1"
-chrono = "0.4.45"
-bimap = "0.6.3"
+chrono = "0.4.46"
 
 [target.'cfg(windows)'.dependencies]
 winapi = {version = "0.3.9",features = ["wincon"]}
 
 [target.'cfg(target_family = "wasm")'.dependencies]
 web-time = "1.1.0"
-wasm-bindgen = "0.2.130"
+wasm-bindgen = "0.2.131"
 console_error_panic_hook = "0.1.7"
-getrandom = {version = "0.4.3", features = ["wasm_js"]}
+getrandom = {version = "0.4.4", features = ["wasm_js"]}
 bevy = {version = "0.20.1", default-features = false, features = [
   "3d",
   "ui",
