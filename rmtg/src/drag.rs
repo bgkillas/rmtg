@@ -14,7 +14,7 @@ use bevy::math::{Dir3, Vec3};
 use bevy::prelude::{
     Commands, Component, Entity, InfinitePlane3d, Local, Query, Res, Transform, With,
 };
-use bevy::time::Time;
+use bevy::time::{Fixed, Time};
 use bevy_ecs::lifecycle::{Insert, Remove};
 use bevy_ecs::observer::On;
 use bevy_ecs::query::Without;
@@ -53,6 +53,17 @@ pub fn stop_drag(event: On<Remove<Dragging>>, in_hand: Query<&InHand>, mut comma
         ));
 }
 #[query_fn]
+pub fn drag_fixed(
+    hovered_entities: Query<(&Transform, &Dragging, &mut LinearVelocity)>,
+    time: Res<Time<Fixed>>,
+) {
+    for mut ent in hovered_entities {
+        let delta =
+            Vec3::from(wall_aabb().closest_point(ent.dragging.pos)) - ent.transform.translation;
+        ent.linear_velocity.0 = delta / (time.delta_secs() * 4.0);
+    }
+}
+#[query_fn]
 pub fn drag(
     box_select: Option<Single<(), With<BoxSelect>>>,
     mut hovered_entities: Query<
@@ -71,7 +82,6 @@ pub fn drag(
     mut last: Local<Vec3>,
     last_ents: Query<Entity, With<Dragging>>,
     colliders: Query<&Collider>,
-    time: Res<Time>,
     in_hand: Query<&InHand>,
 ) {
     if box_select.is_some() {
@@ -112,7 +122,7 @@ pub fn drag(
         };
         let pos = ray.origin + ray.direction * delta;
         let delta = pos - *last;
-        for mut hovered in hovered_entities {
+        for hovered in hovered_entities {
             let target = if let Some(mut target) = hovered.dragging {
                 if keybinds.just_pressed(Keybind::Select) {
                     continue;
@@ -140,7 +150,6 @@ pub fn drag(
                     .entity(hovered.entity)
                     .insert(CollisionLayers::new(WorldLayer::Default, LayerMask::ALL));
             }
-            hovered.linear_velocity.0 = delta / (time.delta_secs() * 4.0);
         }
         *last = pos;
     } else {

@@ -20,6 +20,7 @@ use bevy_ecs::system::Query;
 use bevy_query_fn_macro::query_fn;
 const SLIDER_TRACK: Color = Color::srgb(0.05, 0.05, 0.05);
 const SLIDER_THUMB: Color = Color::srgb(0.35, 0.75, 0.35);
+//TODO
 pub fn horizontal_slider(initial: f32, start: f32, end: f32) -> impl Bundle {
     (
         observe(slider_self_update),

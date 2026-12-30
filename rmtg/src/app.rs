@@ -1,6 +1,6 @@
 use crate::camera::{camera_rotation, camera_translation};
 use crate::card_spot::add_to_card_spot;
-use crate::drag::drag;
+use crate::drag::{drag, drag_fixed};
 use crate::draw::{draw_to_hand, update_draw};
 use crate::events::add_events;
 use crate::events::clipboard::{PollClipboard, poll_clipboards};
@@ -64,7 +64,6 @@ use bevy::input::{ButtonInput, InputSystems};
 use bevy::settings::SettingsPlugin;
 use bevy::ui::UiSystems;
 use bevy::window::{Window, WindowPlugin};
-use bevy_framepace::FramepacePlugin;
 use bevy_p2p::plugin::P2PPlugin;
 use bevy_rich_text3d::{LoadFonts, Text3dPlugin};
 use importer::scryfall::CACHE;
@@ -79,7 +78,8 @@ pub fn app_run() -> AppExit {
                     title: "rmtg".to_owned(),
                     resizable: true,
                     fit_canvas_to_parent: true,
-                    //present_mode: bevy::window::PresentMode::Immediate,
+                    #[cfg(feature = "fps")]
+                    present_mode: bevy::window::PresentMode::Immediate,
                     ..Window::default()
                 }),
                 ..WindowPlugin::default()
@@ -132,7 +132,8 @@ pub fn app_run() -> AppExit {
         crate::STEAM_APP_ID,
     ));
     app.add_plugins(Text3dPlugin::default());
-    app.add_plugins(FramepacePlugin);
+    #[cfg(not(feature = "fps"))]
+    app.add_plugins(bevy_framepace::FramepacePlugin);
     #[cfg(feature = "fps")]
     app.add_plugins(bevy::dev_tools::fps_overlay::FpsOverlayPlugin::default());
     #[cfg(feature = "colliders")]
@@ -256,6 +257,7 @@ pub fn app_run() -> AppExit {
             poll_clipboards,
             register_cards,
             update_tasks_counter,
+            drag_fixed,
         ),
     );
     app.run()
