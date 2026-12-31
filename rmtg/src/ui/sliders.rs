@@ -10,8 +10,7 @@ use bevy::ui_widgets::{
     slider_self_update,
 };
 use bevy_ecs::children;
-use bevy_ecs::entity::Entity;
-use bevy_ecs::event::EventPattern;
+use bevy_ecs::event::{EntityEvent, EventPattern};
 use bevy_ecs::hierarchy::Children;
 use bevy_ecs::lifecycle::Insert;
 use bevy_ecs::observer::On;
@@ -91,14 +90,14 @@ fn update_slider_visuals<E: EventPattern>(
     children: Query<&Children>,
     mut thumbs: Query<(&mut Node, &mut BackgroundColor), With<SliderThumb>>,
 ) where
-    for<'a, 'b> On<'a, 'b, E>: EntityEventField,
+    E::Event: EntityEvent,
 {
-    let slider = sliders.get(event.entity()).unwrap();
-    for child in children.iter_descendants(event.observer()) {
+    let slider = sliders.get(event.event_target()).unwrap();
+    for child in children.iter_descendants(event.event_target()) {
         if let Ok(mut thumb) = thumbs.get_mut(child) {
             let position = slider.slider_range.thumb_position(slider.slider_value.0) * 100.0;
             thumb.node.left = Val::Percent(position);
-            let is_active = slider.hovered.0 | slider.slider_drag_state.dragging;
+            let is_active = slider.hovered.0 || slider.slider_drag_state.dragging;
             thumb.background_color.0 = if is_active {
                 SLIDER_THUMB.lighter(0.3)
             } else {
@@ -108,20 +107,3 @@ fn update_slider_visuals<E: EventPattern>(
         }
     }
 }
-pub trait EntityEventField {
-    fn entity(&self) -> Entity;
-}
-macro_rules! impl_entity {
-    ($($tt:tt)*) => {
-        impl EntityEventField for On<'_, '_, $($tt)*> {
-            fn entity(&self) -> Entity {
-                self.entity
-            }
-        }
-    };
-}
-impl_entity!(Insert<SliderValue>);
-impl_entity!(PointerOver);
-impl_entity!(PointerOut);
-impl_entity!(PointerDragStart);
-impl_entity!(PointerDragEnd);
