@@ -1,5 +1,7 @@
 use crate::app::Client;
 use crate::chat_commands::on_paste_random_cards;
+use crate::pile::Pile;
+use crate::shapes::Shape;
 use crate::{ALPN, QUALITY};
 use bevy::clipboard::{Clipboard, ClipboardError, ClipboardRead};
 use bevy::image::Image;
@@ -7,12 +9,14 @@ use bevy::log::warn;
 use bevy::math::Vec3;
 use bevy::prelude::{Commands, Event, On, ResMut, Resource};
 use bevy_ecs::change_detection::Res;
+use bevy_ecs::query::{Or, With};
 use bevy_ecs::system::In;
 use bevy_p2p::iroh_res::IrohConnect;
 use bevy_p2p::runtime::Runtime;
 use importer::card::SubCard;
 use std::mem;
 use std::sync::{Arc, Mutex};
+
 #[derive(Event)]
 pub struct GetClipboard {
     pub ty: ClipboardType,
@@ -67,6 +71,9 @@ fn connect_clipboard(In(endpoint): In<String>, mut commands: Commands) {
     if let Ok(peer) = endpoint.parse() {
         commands.trigger(IrohConnect::new(peer, ALPN));
     }
+}
+pub fn on_connect_despawn(_: On<IrohConnect>, mut commands: Commands) {
+    commands.despawn_all::<Or<(With<Shape>, With<Pile>)>>();
 }
 fn import_deck(
     In((deck_list, pos)): In<(String, Vec3)>,

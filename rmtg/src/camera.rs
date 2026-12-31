@@ -124,8 +124,8 @@ pub fn camera_rotation(
             return;
         };
         let mut camera = spatial.p1();
-        let delta_yaw = -mouse_motion.delta.x / window.width() * 4.0;
-        let delta_pitch = -mouse_motion.delta.y / window.height() * 4.0;
+        let delta_yaw = -mouse_motion.delta.x / window.width() * 2.0 * PI;
+        let delta_pitch = -mouse_motion.delta.y / window.height() * 2.0 * PI;
         let (yaw, pitch, roll) = camera.rotation.to_euler(EulerRot::YXZ);
         let new_yaw = yaw + delta_yaw;
         let new_pitch = (pitch + delta_pitch)

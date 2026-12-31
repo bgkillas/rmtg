@@ -1,6 +1,6 @@
 use crate::chat_commands::react_chat_commands;
 use crate::drag::{on_drag, stop_drag};
-use crate::events::clipboard::get_clipboard;
+use crate::events::clipboard::{get_clipboard, on_connect_despawn};
 use crate::events::clone::{on_clone, on_clone_objects, on_paste_objects};
 use crate::events::delete::on_delete;
 use crate::events::gravity::on_change_gravity;
@@ -111,4 +111,5 @@ pub fn add_events(app: &mut App) {
     app.add_observer(repaint_hand_ui);
     app.add_observer(on_ui_rotate_now);
     app.add_observer(on_flip_side_menu);
+    app.add_observer(on_connect_despawn);
 }

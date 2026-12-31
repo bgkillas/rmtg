@@ -1,5 +1,5 @@
 run:
-    cargo run --features "debug"
+    cargo run --features "debug,data_rate"
 run_tracy:
     cargo run --release --features "tracy,debug"
 run_rel:
@@ -7,7 +7,7 @@ run_rel:
 run_full:
     cargo run --profile release_lto
 build:
-    cargo build --features "debug"
+    cargo build --features "debug,data_rate"
 build_rel:
     cargo build --release
 build_full:
