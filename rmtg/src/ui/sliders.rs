@@ -29,8 +29,8 @@ pub fn horizontal_slider(initial: f32, start: f32, end: f32) -> impl Bundle {
             align_items: AlignItems::Stretch,
             column_gap: Val::Px(4.0),
             height: Val::Px(32.0),
-            width: Val::Percent(25.0),
-            left: Val::Percent(37.5),
+            width: Val::Percent(100.0 / 3.0),
+            left: Val::Percent(100.0 / 3.0),
             ..Node::default()
         },
         Hovered::default(),

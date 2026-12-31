@@ -1,4 +1,6 @@
 use bevy::prelude::{Component, Entity};
+use bevy_query_fn_macro::query_fn;
+
 #[derive(Debug, PartialEq, Clone)]
 pub enum SpotType {
     CommanderMain,
@@ -21,6 +23,7 @@ impl CardSpot {
         }
     }
 }
+#[query_fn]
 pub fn add_to_card_spot() {
     //TODO
 }

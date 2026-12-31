@@ -26,7 +26,8 @@ use std::collections::HashMap;
 use std::time::{SystemTime, UNIX_EPOCH};
 #[cfg(target_family = "wasm")]
 use web_time::{SystemTime, UNIX_EPOCH};
-pub const MAX_SAVE_STATES: usize = 1024;
+pub const MAX_SAVE_STATES: usize = 512;
+pub const SAVE_PER_SECOND: f64 = 1.0;
 #[derive(Resource, Default)]
 pub struct SaveStates {
     pub states: FixedCircularBuffer<SaveState, MAX_SAVE_STATES>,
@@ -74,7 +75,6 @@ pub struct CardState {
     pub controller: Player,
     pub attributes: CardAttributes,
 }
-pub const SAVE_PER_SECOND: f64 = 1.0;
 #[query_fn]
 pub fn update_save_states(
     mut states: ResMut<SaveStates>,

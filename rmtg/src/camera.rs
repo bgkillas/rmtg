@@ -13,6 +13,7 @@ use bevy::input::mouse::{
 use bevy::math::{Dir3, EulerRot, Quat, Vec2, Vec3};
 use bevy::prelude::{InfinitePlane3d, Res, Transform};
 use bevy::time::Time;
+use bevy::window::Window;
 use bevy_ecs::component::Component;
 use bevy_ecs::query::With;
 use bevy_ecs::system::{ParamSet, Single};
@@ -116,14 +117,15 @@ pub fn camera_rotation(
     keybinds: Res<ButtonInput<Keybind>>,
     mouse_motion: Res<AccumulatedMouseMotion>,
     mut spatial: ParamSet<(Spatial, Single<&mut Transform, With<Camera3d>>)>,
+    window: Single<&Window>,
 ) {
     if keybinds.pressed(Keybind::Rotate) && mouse_motion.delta != Vec2::ZERO {
         let Some(ray) = spatial.p0().cam_center_ray() else {
             return;
         };
         let mut camera = spatial.p1();
-        let delta_yaw = -mouse_motion.delta.x * 0.005;
-        let delta_pitch = -mouse_motion.delta.y * 0.005;
+        let delta_yaw = -mouse_motion.delta.x / window.width() * 4.0;
+        let delta_pitch = -mouse_motion.delta.y / window.height() * 4.0;
         let (yaw, pitch, roll) = camera.rotation.to_euler(EulerRot::YXZ);
         let new_yaw = yaw + delta_yaw;
         let new_pitch = (pitch + delta_pitch)

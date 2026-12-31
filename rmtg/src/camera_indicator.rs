@@ -3,7 +3,7 @@ use crate::net::Endpoint;
 use crate::{CARD_THICKNESS, CARD_WIDTH};
 use avian3d::parry::glamx::Vec3;
 use bevy::mesh::Mesh3d;
-use bevy::pbr::MeshMaterial3d;
+use bevy::pbr::{MeshMaterial3d, StandardMaterial};
 use bevy::prelude::Transform;
 use bevy_ecs::bundle::Bundle;
 use bevy_ecs::component::Component;
@@ -49,14 +49,16 @@ pub fn move_camera(
         (With<CameraIndicator>, Without<CursorIndicator>),
     >,
     mut cursors: Query<
-        (&Endpoint, &mut Transform),
+        (
+            &Endpoint,
+            &mut Transform,
+            &mut MeshMaterial3d<StandardMaterial>,
+        ),
         (With<CursorIndicator>, Without<CameraIndicator>),
     >,
     mut commands: Commands,
     assets: AssetManager,
 ) {
-    //TODO
-    _ = ping;
     if let Some(mut camera) = cameras.iter_mut().find(|c| c.endpoint.peer == peer) {
         camera.transform.translation = camera_pos;
     } else {
@@ -64,6 +66,11 @@ pub fn move_camera(
     }
     if let Some(mut cursor) = cursors.iter_mut().find(|c| c.endpoint.peer == peer) {
         cursor.transform.translation = cursor_pos;
+        cursor.mesh_material3d.0 = if ping {
+            assets.outlines.players_dark[Player::Zero].clone()
+        } else {
+            assets.outlines.players[Player::Zero].clone()
+        }
     } else {
         commands.spawn(CursorIndicator::bundle(&assets, peer, cursor_pos));
     }
