@@ -14,7 +14,7 @@ use crate::events::life_counter::{
 };
 use crate::events::pile_merge::{DelayPileMerge, delayed_pile_merge, merge_hover};
 use crate::events::ping_drag::update_ping_drag;
-use crate::events::repaint::GlobalIdMap;
+use crate::events::repaint::CardGlobalIdMap;
 use crate::events::roll::{do_roll, update_rolling};
 use crate::events::save_states::{SaveStates, update_save_states};
 use crate::events::scale::update_scale;
@@ -29,7 +29,7 @@ use crate::events::transform::trigger_transform;
 use crate::focus::update_focus;
 use crate::keybinds::{FocusState, Keybind, KeybindsList, MenuState, update_keybinds};
 use crate::mat::create_mats;
-use crate::net::{Msg, Peers, net_update, receive_message};
+use crate::net::{GlobalIdMap, Msg, Peers, WaitRequest, net_update, receive_message};
 use crate::pile::register_cards;
 use crate::spatial::{Cursor, update_cursor};
 use crate::startup::{spawn_objects, startup};
@@ -160,7 +160,9 @@ pub fn app_run() -> AppExit {
     app.init_resource::<ButtonInput<Keybind>>();
     app.init_resource::<PollClipboard>();
     app.init_resource::<CloneObjs>();
+    app.init_resource::<CardGlobalIdMap>();
     app.init_resource::<GlobalIdMap>();
+    app.init_resource::<WaitRequest>();
     app.init_resource::<ExpectedDamage>();
     app.init_resource::<SaveStates>();
     app.init_resource::<MenuState>();

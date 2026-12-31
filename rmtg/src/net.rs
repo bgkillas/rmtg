@@ -15,8 +15,11 @@ use bevy::input::ButtonInput;
 use bevy::log::info;
 use bevy::math::Vec3;
 use bevy::prelude::{Component, Resource, Transform};
+use bevy_ecs::entity::Entity;
+use bevy_ecs::lifecycle::{Insert, Remove};
 use bevy_ecs::observer::On;
-use bevy_ecs::system::{Commands, In, Res, ResMut};
+use bevy_ecs::query::With;
+use bevy_ecs::system::{Commands, In, Query, Res, ResMut};
 use bevy_p2p::bitcode::{self, Decode, Encode};
 use bevy_p2p::events::{ConnectFailed, PeerConnected, PeerDisconnected};
 use bevy_p2p::iroh::EndpointId;
@@ -25,10 +28,10 @@ use bevy_p2p::message::{Messages, Net};
 use bevy_query_fn_macro::query_fn;
 use importer::card::Player;
 use importer::coder::DataCoder;
-use rand::RngExt as _;
 use rand::rngs::StdRng;
+use rand::{Rng as _, make_rng};
 use rustc_hash::FxBuildHasher;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 #[derive(Encode, Decode)]
 pub enum Msg {
@@ -83,6 +86,9 @@ pub enum Msg {
     SaveState {
         state: SaveState,
     },
+    Kill {
+        global_id: GlobalId,
+    },
     SetTransform {
         global_id: GlobalId,
         #[bitcode(with = "DataCoder<Transform>")]
@@ -98,7 +104,15 @@ pub enum Msg {
     },
 }
 #[query_fn]
-pub fn net_update(net: Net<Msg>, spatial: Spatial, keybinds: Res<ButtonInput<Keybind>>) {
+pub fn net_update(
+    net: Net<Msg>,
+    spatial: Spatial,
+    keybinds: Res<ButtonInput<Keybind>>,
+    transforms: Query<
+        (&GlobalId, &Transform, &LinearVelocity, &AngularVelocity),
+        With<OwnedObject>,
+    >,
+) {
     if let Some((_, cursor, _)) = spatial.ray() {
         let camera = spatial.camera.transform.translation;
         net.broadcast(
@@ -107,6 +121,17 @@ pub fn net_update(net: Net<Msg>, spatial: Spatial, keybinds: Res<ButtonInput<Key
                 camera,
                 cursor,
                 ping: keybinds.pressed(Keybind::Ping),
+            },
+        );
+    }
+    for ent in transforms {
+        net.broadcast(
+            Compression::None,
+            Msg::SetTransform {
+                global_id: *ent.global_id,
+                transform: *ent.transform,
+                linear_velocity: *ent.linear_velocity,
+                angular_velocity: *ent.angular_velocity,
             },
         );
     }
@@ -177,6 +202,9 @@ pub fn receive_message(mut reader: ResMut<Messages<Msg>>, mut commands: Commands
             Msg::Chat { message } => {
                 commands.run_system_cached_with(net_msg, (msg.peer, message));
             }
+            Msg::Kill { global_id } => {
+                commands.run_system_cached_with(kill_object, (msg.peer, global_id));
+            }
         }
     }
 }
@@ -189,23 +217,46 @@ pub fn set_object_transform(
         LinearVelocity,
         AngularVelocity,
     )>,
+    map: Res<GlobalIdMap>,
+    mut query: Query<(&mut Transform, &mut LinearVelocity, &mut AngularVelocity)>,
+    net: Net<Msg>,
+    mut wait: ResMut<WaitRequest>,
 ) {
-    //TODO
-    _ = (
-        peer,
-        global_id,
-        transform,
-        linear_velocity,
-        angular_velocity,
-    );
+    let Some(&ent) = map.map.get(&global_id) else {
+        if wait.map.insert((peer, global_id)) {
+            net.send(peer, Compression::None, Msg::Request { global_id });
+        }
+        return;
+    };
+    let mut obj = query.get_mut(ent).unwrap();
+    *obj.transform = transform;
+    *obj.linear_velocity = linear_velocity;
+    *obj.angular_velocity = angular_velocity;
 }
 #[query_fn]
-pub fn request_object(In((peer, global_id)): In<(EndpointId, GlobalId)>) {
+pub fn request_object(
+    In((peer, global_id)): In<(EndpointId, GlobalId)>,
+    map: Res<GlobalIdMap>,
+    piles: Query<&Pile, With<OwnedObject>>,
+    shapes: Query<&Shape, With<OwnedObject>>,
+    net: Net<Msg>,
+) {
+    let Some(&ent) = map.map.get(&global_id) else {
+        return;
+    };
+    if let Ok(pile) = piles.get(ent).cloned() {
+        net.send(peer, Compression::None, Msg::Pile { global_id, pile });
+    } else if let Ok(&shape) = shapes.get(ent) {
+        net.send(peer, Compression::None, Msg::Shape { global_id, shape });
+    }
+}
+#[query_fn]
+pub fn request_ownership(In((peer, global_id)): In<(EndpointId, GlobalId)>) {
     //TODO
     _ = (peer, global_id);
 }
 #[query_fn]
-pub fn request_ownership(In((peer, global_id)): In<(EndpointId, GlobalId)>) {
+pub fn kill_object(In((peer, global_id)): In<(EndpointId, GlobalId)>) {
     //TODO
     _ = (peer, global_id);
 }
@@ -214,15 +265,38 @@ pub fn select_player(In((peer, player)): In<(EndpointId, Player)>) {
     //TODO
     _ = (peer, player);
 }
-#[derive(Component, Clone, Copy, Encode, Decode)]
+pub fn global_id_insert(
+    on: On<Insert<GlobalId>>,
+    global: Query<&GlobalId>,
+    mut map: ResMut<GlobalIdMap>,
+) {
+    map.map.insert(*global.get(on.entity).unwrap(), on.entity);
+}
+pub fn global_id_remove(
+    on: On<Remove<GlobalId>>,
+    global: Query<&GlobalId>,
+    mut map: ResMut<GlobalIdMap>,
+) {
+    map.map.remove(global.get(on.entity).unwrap());
+}
+#[derive(Resource, Default)]
+pub struct GlobalIdMap {
+    pub map: HashMap<GlobalId, Entity, FxBuildHasher>,
+}
+#[derive(Resource, Default)]
+pub struct WaitRequest {
+    pub map: HashSet<(EndpointId, GlobalId), FxBuildHasher>,
+}
+#[derive(Component, Clone, Copy, Encode, Decode, Hash, Eq, PartialEq)]
 pub struct GlobalId {
     pub id: u64,
 }
+#[derive(Component, Clone, Copy, Encode, Decode, Hash, Eq, PartialEq)]
+pub struct OwnedObject;
 impl Default for GlobalId {
     fn default() -> Self {
-        let mut rng = rand::make_rng::<StdRng>();
-        let id = rng.random();
-        Self { id }
+        let mut rng = make_rng::<StdRng>();
+        Self { id: rng.next_u64() }
     }
 }
 #[derive(Component, Clone, Copy)]

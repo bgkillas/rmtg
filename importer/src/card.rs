@@ -32,8 +32,7 @@ pub struct CardId {
 pub struct SubCardId {
     #[bitcode(with = "DataCoder<Uuid>")]
     pub id: Uuid,
-    #[bitcode(with = "DataCoder<Uuid>")]
-    pub global_id: Uuid,
+    pub global_id: u64,
 }
 #[derive(Debug, Default, Encode, Decode, Clone)]
 pub struct Card {
@@ -118,8 +117,7 @@ impl Player {
 #[derive(Debug, Default, Encode, Decode)]
 pub struct SubCard {
     pub inner: SubCardInner,
-    #[bitcode(with = "DataCoder<Uuid>")]
-    pub global_id: Uuid,
+    pub global_id: u64,
     pub commander: Commander,
     pub owner: Player,
     pub controller: Player,
@@ -670,7 +668,7 @@ impl SubCard {
                 face_handles,
                 back_handles,
             },
-            global_id: Uuid::nil(),
+            global_id: 0,
             commander: Commander::Not,
             owner: Player::Zero,
             controller: Player::Zero,
@@ -1231,7 +1229,7 @@ impl From<SubCardInner> for SubCard {
     fn from(inner: SubCardInner) -> Self {
         let mut card = Self {
             inner,
-            global_id: Uuid::nil(),
+            global_id: 0,
             commander: Commander::Not,
             owner: Player::Zero,
             controller: Player::Zero,
@@ -1257,17 +1255,14 @@ impl From<CardData> for SubCardInner {
 impl SubCard {
     pub fn new_global(&mut self) {
         let mut rng = make_rng::<StdRng>();
-        let mut bytes = [0; 16];
-        rng.fill_bytes(&mut bytes);
-        let global_id = Uuid::from_u128(u128::from_ne_bytes(bytes));
-        self.global_id = global_id;
+        self.global_id = rng.next_u64();
     }
 }
 impl Clone for SubCard {
     fn clone(&self) -> Self {
         let mut new = Self {
             inner: self.inner.clone(),
-            global_id: Uuid::nil(),
+            global_id: 0,
             commander: Commander::Not,
             owner: Player::Zero,
             controller: Player::Zero,

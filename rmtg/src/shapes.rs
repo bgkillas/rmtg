@@ -1,7 +1,7 @@
 use crate::assets::AssetManager;
 use crate::events::hover::Hoverable;
 use crate::events::select_drag::SelectableObject;
-use crate::net::GlobalId;
+use crate::net::{GlobalId, OwnedObject, WaitRequest};
 use crate::physics::{bounce, physics_base};
 use crate::shapes::coin::{Coin, CoinOutline};
 use crate::shapes::cube::{Cube, CubeOutline};
@@ -25,7 +25,7 @@ use bevy::prelude::{Bundle, Component, Cylinder, InheritedVisibility, Sphere, Tr
 use bevy_ecs::hierarchy::{ChildOf, Children};
 use bevy_ecs::relationship::RelatedSpawner;
 use bevy_ecs::spawn::{Spawn, SpawnRelated as _, SpawnWith};
-use bevy_ecs::system::{EntityCommands, In};
+use bevy_ecs::system::{Commands, EntityCommands, In, ResMut};
 use bevy_p2p::bitcode::{self, Decode, Encode};
 use bevy_p2p::iroh::EndpointId;
 use bevy_query_fn_macro::query_fn;
@@ -70,14 +70,18 @@ impl Shape {
         }
     }
     pub fn insert(self, asset: &AssetManager, ent: &mut EntityCommands) {
+        self.insert_with(asset, GlobalId::default(), ent);
+        ent.insert(OwnedObject);
+    }
+    pub fn insert_with(self, asset: &AssetManager, global_id: GlobalId, ent: &mut EntityCommands) {
         match self {
-            Shape::Cube => ent.insert(Cube::bundle(asset)),
-            Shape::Dodecahedron => ent.insert(Dodecahedron::bundle(asset)),
-            Shape::Icosahedron => ent.insert(Icosahedron::bundle(asset)),
-            Shape::Octahedron => ent.insert(Octahedron::bundle(asset)),
-            Shape::Tetrahedron => ent.insert(Tetrahedron::bundle(asset)),
-            Shape::Trapezohedron => ent.insert(Trapezohedron::bundle(asset)),
-            Shape::Coin => ent.insert(Coin::bundle(asset)),
+            Shape::Cube => ent.insert(Cube::bundle_with(asset, global_id)),
+            Shape::Dodecahedron => ent.insert(Dodecahedron::bundle_with(asset, global_id)),
+            Shape::Icosahedron => ent.insert(Icosahedron::bundle_with(asset, global_id)),
+            Shape::Octahedron => ent.insert(Octahedron::bundle_with(asset, global_id)),
+            Shape::Tetrahedron => ent.insert(Tetrahedron::bundle_with(asset, global_id)),
+            Shape::Trapezohedron => ent.insert(Trapezohedron::bundle_with(asset, global_id)),
+            Shape::Coin => ent.insert(Coin::bundle_with(asset, global_id)),
         };
     }
     #[must_use]
@@ -140,6 +144,9 @@ where
         (i + 1).to_string()
     }
     fn bundle(asset: &AssetManager) -> impl Bundle {
+        (Self::bundle_with(asset, GlobalId::default()), OwnedObject)
+    }
+    fn bundle_with(asset: &AssetManager, global_id: GlobalId) -> impl Bundle {
         let height = Self::HEIGHT;
         let mesh = Mesh::from(Self::from_height(height));
         let text_mesh = asset.text_mesh.mesh.clone();
@@ -149,6 +156,7 @@ where
             SelectableObject,
             Self::SHAPE,
             Self::collider(height, &mesh),
+            global_id,
             physics_base(),
             Mesh3d(asset.meshes.map[Self::SHAPE].0.clone()),
             MeshMaterial3d(asset.meshes.material.clone()),
@@ -313,7 +321,13 @@ where
     }
 }
 #[query_fn]
-pub fn spawn_shape(In((peer, global_id, shape)): In<(EndpointId, GlobalId, Shape)>) {
-    //TODO
-    _ = (peer, global_id, shape);
+pub fn spawn_shape(
+    In((peer, global_id, shape)): In<(EndpointId, GlobalId, Shape)>,
+    mut commands: Commands,
+    assets: AssetManager,
+    mut wait: ResMut<WaitRequest>,
+) {
+    wait.map.remove(&(peer, global_id));
+    let mut ent = commands.spawn(());
+    shape.insert_with(&assets, global_id, &mut ent);
 }

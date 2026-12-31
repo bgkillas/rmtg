@@ -12,7 +12,6 @@ use bevy_ecs::prelude::Remove;
 use bevy_ecs::query::With;
 use bevy_ecs::system::{Commands, ResMut};
 use bevy_query_fn_macro::query_fn;
-use importer::uuid::Uuid;
 use rustc_hash::FxBuildHasher;
 use std::collections::HashMap;
 #[derive(EntityEvent)]
@@ -20,8 +19,8 @@ pub struct Repaint {
     pub entity: Entity,
 }
 #[derive(Resource, Default)]
-pub struct GlobalIdMap {
-    pub map: HashMap<Uuid, Entity, FxBuildHasher>,
+pub struct CardGlobalIdMap {
+    pub map: HashMap<u64, Entity, FxBuildHasher>,
 }
 impl Repaint {
     #[must_use]
@@ -36,7 +35,7 @@ pub fn on_pile_added(
     piles: Query<&Pile>,
     mut commands: Commands,
     asset: AssetManager,
-    mut global_map: ResMut<GlobalIdMap>,
+    mut global_map: ResMut<CardGlobalIdMap>,
 ) {
     let pile = piles.get(on.entity).unwrap();
     for card in pile {
@@ -61,7 +60,7 @@ pub fn on_pile_added(
 pub fn on_pile_removed(
     on: On<Remove<Pile>>,
     piles: Query<&Pile>,
-    mut global_map: ResMut<GlobalIdMap>,
+    mut global_map: ResMut<CardGlobalIdMap>,
 ) {
     let pile = piles.get(on.entity).unwrap();
     if matches!(pile, Pile::Empty) {
@@ -81,7 +80,7 @@ pub fn on_repaint(
     mut top: Query<&mut MeshMaterial3d<StandardMaterial>>,
     mut commands: Commands,
     assets: AssetManager,
-    mut global_map: ResMut<GlobalIdMap>,
+    mut global_map: ResMut<CardGlobalIdMap>,
     card_lines: Query<(), With<CardLine>>,
 ) {
     let mut pile = decks.get_mut(on.entity).unwrap();

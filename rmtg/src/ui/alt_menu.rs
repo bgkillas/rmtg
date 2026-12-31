@@ -1,5 +1,5 @@
 use crate::assets::AssetManager;
-use crate::events::repaint::GlobalIdMap;
+use crate::events::repaint::CardGlobalIdMap;
 use crate::focus::Hover;
 use crate::keybinds::Keybind;
 use crate::pile::{ImageCard, PendingCards, Pile};
@@ -98,17 +98,14 @@ pub fn on_activate_alt_menu(
     images: Query<&ImageCard>,
     mut commands: Commands,
     assets: AssetManager,
-    global_map: Res<GlobalIdMap>,
+    global_map: Res<CardGlobalIdMap>,
 ) {
     let card = match (piles.get(event.entity), images.get(event.entity)) {
         (Ok(pile), Err(_)) => pile.pile.get_card(pile.transform.rotation),
         (Err(_), Ok(image)) => {
             let ent = global_map.map.get(&image.global_id).unwrap();
             let pile = piles.get(*ent).unwrap();
-            pile.pile
-                .iter()
-                .find(|c| c.global_id == image.global_id)
-                .unwrap()
+            pile.pile.get_global(image.global_id).unwrap()
         }
         _ => unreachable!(),
     };

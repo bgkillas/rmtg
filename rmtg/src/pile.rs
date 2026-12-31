@@ -4,7 +4,7 @@ use crate::events::hover::Hoverable;
 use crate::events::repaint::Repaint;
 use crate::events::save_states::PileState;
 use crate::events::select_drag::SelectableObject;
-use crate::net::GlobalId;
+use crate::net::{GlobalId, OwnedObject, WaitRequest};
 use crate::physics::physics_base;
 use crate::{CARD_HEIGHT, CARD_THICKNESS, CARD_WIDTH};
 use avian3d::prelude::{Collider, CollisionEventsEnabled};
@@ -95,10 +95,15 @@ pub struct CardTop;
 impl Pile {
     #[must_use]
     pub fn bundle(self) -> impl Bundle {
+        (self.bundle_with(GlobalId::default()), OwnedObject)
+    }
+    #[must_use]
+    pub fn bundle_with(self, global_id: GlobalId) -> impl Bundle {
         (
             Player::Zero,
             self.collider(),
             self,
+            global_id,
             physics_base(),
             InheritedVisibility::VISIBLE,
             Hoverable,
@@ -278,7 +283,11 @@ impl Pile {
         }
     }
     #[must_use]
-    pub fn get_global_mut(&mut self, global: Uuid) -> Option<&mut SubCard> {
+    pub fn get_global(&self, global: u64) -> Option<&SubCard> {
+        self.iter().find(|c| c.global_id == global)
+    }
+    #[must_use]
+    pub fn get_global_mut(&mut self, global: u64) -> Option<&mut SubCard> {
         self.iter_mut().find(|c| c.global_id == global)
     }
     #[must_use]
@@ -578,7 +587,7 @@ pub struct ImageCard {
     pub quality: Quality,
     pub transformed: bool,
     pub back_handle: Option<Handle<Image>>,
-    pub global_id: Uuid,
+    pub global_id: u64,
     pub entity: Option<Entity>,
     pub face_layout: Layout,
     pub back_layout: Option<Layout>,
@@ -715,9 +724,13 @@ pub fn register_cards(
     drop(cache);
 }
 #[query_fn]
-pub fn spawn_pile(In((peer, global_id, pile)): In<(EndpointId, GlobalId, Pile)>) {
-    //TODO
-    _ = (peer, global_id, pile);
+pub fn spawn_pile(
+    In((peer, global_id, pile)): In<(EndpointId, GlobalId, Pile)>,
+    mut commands: Commands,
+    mut wait: ResMut<WaitRequest>,
+) {
+    wait.map.remove(&(peer, global_id));
+    commands.spawn(pile.bundle_with(global_id));
 }
 #[query_fn]
 pub fn set_pile_state(In((peer, global_id, state)): In<(EndpointId, GlobalId, PileState)>) {
