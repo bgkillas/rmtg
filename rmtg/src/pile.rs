@@ -4,7 +4,7 @@ use crate::events::hover::Hoverable;
 use crate::events::repaint::Repaint;
 use crate::events::save_states::PileState;
 use crate::events::select_drag::SelectableObject;
-use crate::net::{GlobalId, OwnedObject, WaitRequest};
+use crate::net::{Endpoint, GlobalId, OwnedObject, WaitRequest};
 use crate::physics::physics_base;
 use crate::{CARD_HEIGHT, CARD_THICKNESS, CARD_WIDTH};
 use avian3d::prelude::{Collider, CollisionEventsEnabled};
@@ -730,7 +730,7 @@ pub fn spawn_pile(
     mut wait: ResMut<WaitRequest>,
 ) {
     wait.map.remove(&(peer, global_id));
-    commands.spawn(pile.bundle_with(global_id));
+    commands.spawn((pile.bundle_with(global_id), Endpoint::from(peer)));
 }
 #[query_fn]
 pub fn set_pile_state(In((peer, global_id, state)): In<(EndpointId, GlobalId, PileState)>) {

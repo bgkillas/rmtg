@@ -29,7 +29,9 @@ use crate::events::transform::trigger_transform;
 use crate::focus::update_focus;
 use crate::keybinds::{FocusState, Keybind, KeybindsList, MenuState, update_keybinds};
 use crate::mat::create_mats;
-use crate::net::{GlobalIdMap, Msg, Peers, WaitRequest, net_update, receive_message};
+use crate::net::{
+    DelayedMessages, GlobalIdMap, Msg, Peers, WaitRequest, net_update, receive_message,
+};
 use crate::pile::register_cards;
 use crate::spatial::{Cursor, update_cursor};
 use crate::startup::{spawn_objects, startup};
@@ -162,6 +164,7 @@ pub fn app_run() -> AppExit {
     app.init_resource::<CloneObjs>();
     app.init_resource::<CardGlobalIdMap>();
     app.init_resource::<GlobalIdMap>();
+    app.init_resource::<DelayedMessages>();
     app.init_resource::<WaitRequest>();
     app.init_resource::<ExpectedDamage>();
     app.init_resource::<SaveStates>();

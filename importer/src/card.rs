@@ -1,5 +1,5 @@
 use crate::card_cache::CardCache;
-use crate::coder::{DataCoder, DataCoderBoxUuid};
+use crate::coder::{DataCoder, DataCoderBox};
 use crate::scryfall::Quality;
 use bevy::asset::{Handle, StrongHandle};
 use bevy::image::Image;
@@ -142,7 +142,7 @@ pub struct CardData {
     #[bitcode(with = "DataCoder<Uuid>")]
     pub id: Uuid,
     pub set_cn: SetCn,
-    #[bitcode(with = "DataCoderBoxUuid")]
+    #[bitcode(with = "DataCoderBox<Uuid>")]
     pub tokens: Box<[Uuid]>,
     pub front: CardInfo,
     pub back: Option<Box<CardInfo>>,

@@ -1,3 +1,4 @@
+use crate::CARD_THICKNESS;
 use crate::camera_indicator::move_camera;
 use crate::events::hand::set_hand;
 use crate::events::life_counter::{LifeCounter, set_life_counter};
@@ -18,13 +19,13 @@ use bevy::prelude::{Component, Resource, Transform};
 use bevy_ecs::entity::Entity;
 use bevy_ecs::lifecycle::{Insert, Remove};
 use bevy_ecs::observer::On;
-use bevy_ecs::query::With;
-use bevy_ecs::system::{Commands, In, Query, Res, ResMut};
+use bevy_ecs::query::{With, Without};
+use bevy_ecs::system::{Commands, In, Local, Query, Res, ResMut};
 use bevy_p2p::bitcode::{self, Decode, Encode};
 use bevy_p2p::events::{ConnectFailed, PeerConnected, PeerDisconnected};
 use bevy_p2p::iroh::EndpointId;
 use bevy_p2p::iroh_res::Compression;
-use bevy_p2p::message::{Messages, Net};
+use bevy_p2p::message::{Message, Messages, Net};
 use bevy_query_fn_macro::query_fn;
 use importer::card::Player;
 use importer::coder::DataCoder;
@@ -32,7 +33,6 @@ use rand::rngs::StdRng;
 use rand::{Rng as _, make_rng};
 use rustc_hash::FxBuildHasher;
 use std::collections::{HashMap, HashSet};
-
 #[derive(Encode, Decode)]
 pub enum Msg {
     Camera {
@@ -86,17 +86,12 @@ pub enum Msg {
     SaveState {
         state: SaveState,
     },
-    Kill {
-        global_id: GlobalId,
-    },
-    SetTransform {
-        global_id: GlobalId,
-        #[bitcode(with = "DataCoder<Transform>")]
-        transform: Transform,
-        #[bitcode(with = "crate::coder::DataCoder<LinearVelocity>")]
-        linear_velocity: LinearVelocity,
-        #[bitcode(with = "crate::coder::DataCoder<AngularVelocity>")]
-        angular_velocity: AngularVelocity,
+    SetTransforms {
+        #[bitcode(
+            with = "crate::coder::DataCoderBox<(GlobalId, Transform, LinearVelocity, AngularVelocity)>"
+        )]
+        reposition: Box<[(GlobalId, Transform, LinearVelocity, AngularVelocity)]>,
+        exists: Box<[GlobalId]>,
     },
     LifeCounter {
         player: Player,
@@ -112,7 +107,15 @@ pub fn net_update(
         (&GlobalId, &Transform, &LinearVelocity, &AngularVelocity),
         With<OwnedObject>,
     >,
+    mut lasts: Local<
+        HashMap<GlobalId, (Transform, LinearVelocity, AngularVelocity), FxBuildHasher>,
+    >,
+    map: Res<GlobalIdMap>,
 ) {
+    if net.iroh.is_none() {
+        lasts.clear();
+        return;
+    }
     if let Some((_, cursor, _)) = spatial.ray() {
         let camera = spatial.camera.transform.translation;
         net.broadcast(
@@ -124,20 +127,55 @@ pub fn net_update(
             },
         );
     }
+    let mut reposition = Vec::new();
+    let mut exists = Vec::new();
+    let last_len = lasts.len();
+    lasts.retain(|k, _| map.map.contains_key(k));
+    let some_removed = last_len != lasts.len();
     for ent in transforms {
+        fn differs(a: Vec3, b: Vec3) -> bool {
+            (a - b).length() > CARD_THICKNESS
+        }
+        let (lt, ll, la) = lasts.entry(*ent.global_id).or_default();
+        if differs(ent.transform.translation, lt.translation)
+            || differs(ent.transform.scale, lt.scale)
+            || differs(ent.linear_velocity.0, ll.0)
+            || differs(ent.angular_velocity.0, la.0)
+            || !ent.transform.rotation.abs_diff_eq(lt.rotation, 0.1)
+        {
+            reposition.push((
+                *ent.global_id,
+                *ent.transform,
+                *ent.linear_velocity,
+                *ent.angular_velocity,
+            ));
+        } else {
+            exists.push(*ent.global_id);
+        }
+        *lt = *ent.transform;
+        *ll = *ent.linear_velocity;
+        *la = *ent.angular_velocity;
+    }
+    if !reposition.is_empty() || some_removed || last_len != lasts.len() {
         net.broadcast(
             Compression::None,
-            Msg::SetTransform {
-                global_id: *ent.global_id,
-                transform: *ent.transform,
-                linear_velocity: *ent.linear_velocity,
-                angular_velocity: *ent.angular_velocity,
+            Msg::SetTransforms {
+                reposition: reposition.into_boxed_slice(),
+                exists: exists.into_boxed_slice(),
             },
         );
     }
 }
-pub fn receive_message(mut reader: ResMut<Messages<Msg>>, mut commands: Commands) {
-    for msg in reader.messages.drain(..) {
+#[derive(Resource, Default)]
+pub struct DelayedMessages {
+    pub messages: Vec<Message<Msg>>,
+}
+pub fn receive_message(
+    mut reader: ResMut<Messages<Msg>>,
+    mut delayed: ResMut<DelayedMessages>,
+    mut commands: Commands,
+) {
+    fn run_msg(msg: Message<Msg>, commands: &mut Commands) {
         match msg.message {
             Msg::Camera {
                 camera,
@@ -152,22 +190,9 @@ pub fn receive_message(mut reader: ResMut<Messages<Msg>>, mut commands: Commands
             Msg::Pile { global_id, pile } => {
                 commands.run_system_cached_with(spawn_pile, (msg.peer, global_id, pile));
             }
-            Msg::SetTransform {
-                global_id,
-                transform,
-                linear_velocity,
-                angular_velocity,
-            } => {
-                commands.run_system_cached_with(
-                    set_object_transform,
-                    (
-                        msg.peer,
-                        global_id,
-                        transform,
-                        linear_velocity,
-                        angular_velocity,
-                    ),
-                );
+            Msg::SetTransforms { reposition, exists } => {
+                commands
+                    .run_system_cached_with(set_object_transforms, (msg.peer, reposition, exists));
             }
             Msg::LifeCounter { player, counter } => {
                 commands.run_system_cached_with(set_life_counter, (msg.peer, player, counter));
@@ -202,36 +227,51 @@ pub fn receive_message(mut reader: ResMut<Messages<Msg>>, mut commands: Commands
             Msg::Chat { message } => {
                 commands.run_system_cached_with(net_msg, (msg.peer, message));
             }
-            Msg::Kill { global_id } => {
-                commands.run_system_cached_with(kill_object, (msg.peer, global_id));
-            }
         }
+    }
+    for msg in reader.messages.drain(..) {
+        run_msg(msg, &mut commands);
+    }
+    for msg in delayed.messages.drain(..) {
+        run_msg(msg, &mut commands);
     }
 }
 #[query_fn]
-pub fn set_object_transform(
-    In((peer, global_id, transform, linear_velocity, angular_velocity)): In<(
+pub fn set_object_transforms(
+    In((peer, reposition, exist)): In<(
         EndpointId,
-        GlobalId,
-        Transform,
-        LinearVelocity,
-        AngularVelocity,
+        Box<[(GlobalId, Transform, LinearVelocity, AngularVelocity)]>,
+        Box<[GlobalId]>,
     )>,
     map: Res<GlobalIdMap>,
     mut query: Query<(&mut Transform, &mut LinearVelocity, &mut AngularVelocity)>,
     net: Net<Msg>,
     mut wait: ResMut<WaitRequest>,
+    to_remove: Query<(Entity, &GlobalId, &Endpoint), Without<OwnedObject>>,
+    mut commands: Commands,
 ) {
-    let Some(&ent) = map.map.get(&global_id) else {
-        if wait.map.insert((peer, global_id)) {
-            net.send(peer, Compression::None, Msg::Request { global_id });
+    let mut exist_map: HashSet<GlobalId, FxBuildHasher> = exist.into_iter().collect();
+    for (global_id, transform, linear_velocity, angular_velocity) in reposition {
+        exist_map.insert(global_id);
+        let Some(&ent) = map.map.get(&global_id) else {
+            if wait.map.insert((peer, global_id)) {
+                net.send(peer, Compression::None, Msg::Request { global_id });
+            }
+            continue;
+        };
+        let mut obj = query.get_mut(ent).unwrap();
+        *obj.transform = transform;
+        *obj.linear_velocity = linear_velocity;
+        *obj.angular_velocity = angular_velocity;
+    }
+    for ent in to_remove {
+        if ent.endpoint.peer != peer {
+            break;
         }
-        return;
-    };
-    let mut obj = query.get_mut(ent).unwrap();
-    *obj.transform = transform;
-    *obj.linear_velocity = linear_velocity;
-    *obj.angular_velocity = angular_velocity;
+        if !exist_map.contains(ent.global_id) {
+            commands.entity(ent.entity).despawn();
+        }
+    }
 }
 #[query_fn]
 pub fn request_object(
@@ -251,14 +291,10 @@ pub fn request_object(
     }
 }
 #[query_fn]
-pub fn request_ownership(In((peer, global_id)): In<(EndpointId, GlobalId)>) {
+pub fn request_ownership(In((peer, global_id)): In<(EndpointId, GlobalId)>, map: Res<GlobalIdMap>) {
     //TODO
     _ = (peer, global_id);
-}
-#[query_fn]
-pub fn kill_object(In((peer, global_id)): In<(EndpointId, GlobalId)>) {
-    //TODO
-    _ = (peer, global_id);
+    _ = map;
 }
 #[query_fn]
 pub fn select_player(In((peer, player)): In<(EndpointId, Player)>) {

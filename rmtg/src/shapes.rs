@@ -1,7 +1,7 @@
 use crate::assets::AssetManager;
 use crate::events::hover::Hoverable;
 use crate::events::select_drag::SelectableObject;
-use crate::net::{GlobalId, OwnedObject, WaitRequest};
+use crate::net::{Endpoint, GlobalId, OwnedObject, WaitRequest};
 use crate::physics::{bounce, physics_base};
 use crate::shapes::coin::{Coin, CoinOutline};
 use crate::shapes::cube::{Cube, CubeOutline};
@@ -328,6 +328,6 @@ pub fn spawn_shape(
     mut wait: ResMut<WaitRequest>,
 ) {
     wait.map.remove(&(peer, global_id));
-    let mut ent = commands.spawn(());
+    let mut ent = commands.spawn(Endpoint::from(peer));
     shape.insert_with(&assets, global_id, &mut ent);
 }
