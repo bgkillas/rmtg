@@ -3,6 +3,7 @@ use crate::drag::Dragging;
 use crate::events::repaint::{OUTLINES_START, SELECT_DRAG_START};
 use crate::focus::Hover;
 use crate::keybinds::Keybind;
+use crate::net::GlobalId;
 use crate::pile::Pile;
 use crate::shapes::ShapeOutline as _;
 use crate::shapes::drag_outline::DragOutline;
@@ -20,10 +21,11 @@ use bevy::prelude::{
 };
 use bevy::shape::{Aabb2d, Aabb3d, BoundingVolume as _, IntersectsVolume as _};
 use bevy_ecs::event::Event;
+use bevy_ecs::prelude::In;
 use bevy_ecs::system::{Res, ResMut, Single};
+use bevy_p2p::iroh::EndpointId;
 use bevy_query_fn_macro::query_fn;
 use importer::card::Player;
-
 #[derive(Component, Clone)]
 pub struct Hoverable;
 #[derive(Component, Clone, Copy, Debug)]
@@ -278,4 +280,9 @@ pub fn update_hover(
             commands.trigger(AddHover::new(hit.entity, HoveredObject { held: false }));
         }
     }
+}
+#[query_fn]
+pub fn select_hovered(In((peer, entities)): In<(EndpointId, Box<[GlobalId]>)>) {
+    //TODO
+    _ = (peer, entities);
 }

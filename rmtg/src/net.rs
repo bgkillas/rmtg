@@ -1,6 +1,6 @@
-use crate::CARD_THICKNESS;
 use crate::camera_indicator::move_camera;
 use crate::events::hand::set_hand;
+use crate::events::hover::select_hovered;
 use crate::events::life_counter::{LifeCounter, set_life_counter};
 use crate::events::ping_drag::{
     add_player_select_drag, player_select_drag, remove_player_select_drag,
@@ -11,7 +11,7 @@ use crate::pile::{Pile, set_pile_state, spawn_pile};
 use crate::shapes::{Shape, spawn_shape};
 use crate::spatial::Spatial;
 use crate::ui::chat::net_msg;
-use avian3d::prelude::{AngularVelocity, LinearVelocity};
+use avian3d::prelude::{AngularVelocity, LinearVelocity, Sleeping};
 use bevy::input::ButtonInput;
 use bevy::log::info;
 use bevy::math::Vec3;
@@ -79,6 +79,9 @@ pub enum Msg {
         from: GlobalId,
         to: GlobalId,
     },
+    SelectHovered {
+        entities: Box<[GlobalId]>,
+    },
     SetPileState {
         global_id: GlobalId,
         state: PileState,
@@ -104,14 +107,18 @@ pub fn net_update(
     spatial: Spatial,
     keybinds: Res<ButtonInput<Keybind>>,
     transforms: Query<
-        (&GlobalId, &Transform, &LinearVelocity, &AngularVelocity),
+        (
+            &GlobalId,
+            &Transform,
+            &LinearVelocity,
+            &AngularVelocity,
+            Option<&Sleeping>,
+        ),
         With<OwnedObject>,
     >,
     map: Res<GlobalIdMap>,
     peers: Res<Peers>,
-    mut lasts: Local<
-        HashMap<GlobalId, (Transform, LinearVelocity, AngularVelocity), FxBuildHasher>,
-    >,
+    mut lasts: Local<HashMap<GlobalId, bool, FxBuildHasher>>,
     mut last_peer: Local<usize>,
 ) {
     if net.iroh.is_none() {
@@ -135,16 +142,10 @@ pub fn net_update(
     lasts.retain(|k, _| map.map.contains_key(k));
     let some_removed = last_len != lasts.len();
     for ent in transforms {
-        fn differs(a: Vec3, b: Vec3) -> bool {
-            (a - b).length() > CARD_THICKNESS
-        }
-        let (lt, ll, la) = lasts.entry(*ent.global_id).or_default();
-        if differs(ent.transform.translation, lt.translation)
-            || differs(ent.transform.scale, lt.scale)
-            || differs(ent.linear_velocity.0, ll.0)
-            || differs(ent.angular_velocity.0, la.0)
-            || !ent.transform.rotation.abs_diff_eq(lt.rotation, 0.1)
-        {
+        let was_stopped = lasts.entry(*ent.global_id).or_default();
+        if ent.sleeping.is_some() || !*was_stopped {
+            *was_stopped = ent.sleeping.is_none();
+            dbg!(*was_stopped);
             reposition.push((
                 *ent.global_id,
                 *ent.transform,
@@ -154,9 +155,6 @@ pub fn net_update(
         } else {
             exists.push(*ent.global_id);
         }
-        *lt = *ent.transform;
-        *ll = *ent.linear_velocity;
-        *la = *ent.angular_velocity;
     }
     if !reposition.is_empty()
         || some_removed
@@ -233,6 +231,9 @@ pub fn receive_message(
             }
             Msg::Chat { message } => {
                 commands.run_system_cached_with(net_msg, (msg.peer, message));
+            }
+            Msg::SelectHovered { entities } => {
+                commands.run_system_cached_with(select_hovered, (msg.peer, entities));
             }
         }
     }
