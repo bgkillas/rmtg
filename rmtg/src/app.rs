@@ -36,7 +36,7 @@ use crate::pile::register_cards;
 use crate::spatial::{Cursor, update_cursor};
 use crate::startup::{spawn_objects, startup};
 use crate::ui::alt_menu::{RotateUi, on_ui_rotate, update_alt_menu};
-use crate::ui::esc_menu::toggle_esc_menu;
+use crate::ui::esc_menu::{toggle_esc_menu, update_connection_panel};
 use crate::ui::hand::{
     add_to_hand_ui, move_card_hand_ui, set_card_hand_ui, update_hand_ui, update_hand_ui_height,
 };
@@ -259,6 +259,7 @@ pub fn app_run() -> AppExit {
         FixedUpdate,
         (
             (net_update, receive_message).chain(),
+            update_connection_panel,
             poll_clipboards,
             register_cards,
             update_tasks_counter,

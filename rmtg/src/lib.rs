@@ -4,6 +4,7 @@
 #![feature(associated_type_defaults)]
 #![feature(exact_size_is_empty)]
 #![feature(integer_casts)]
+#![feature(duration_millis_float)]
 extern crate core;
 use bevy::color::Color;
 use importer::scryfall::Quality;

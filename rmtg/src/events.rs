@@ -22,7 +22,9 @@ use crate::events::select_drag::{
 use crate::net::{connect_failed, global_id_insert, global_id_remove, on_connect, on_disconnect};
 use crate::ui::alt_menu::{on_activate_alt_menu, on_remove_alt_menu, on_ui_rotate_now};
 use crate::ui::chat::text_message;
-use crate::ui::esc_menu::on_iroh_bind_copy;
+use crate::ui::esc_menu::{
+    esc_on_attempt, esc_on_connect, esc_on_disconnect, esc_on_failed, on_iroh_bind_copy,
+};
 use crate::ui::hand::repaint_hand_ui;
 use crate::ui::menu::on_set_menu;
 use crate::ui::moxfield::{on_moxfield_set_menu, spawn_boards, submit_moxfield};
@@ -114,4 +116,8 @@ pub fn add_events(app: &mut App) {
     app.add_observer(on_connect_despawn);
     app.add_observer(global_id_insert);
     app.add_observer(global_id_remove);
+    app.add_observer(esc_on_attempt);
+    app.add_observer(esc_on_connect);
+    app.add_observer(esc_on_failed);
+    app.add_observer(esc_on_disconnect);
 }

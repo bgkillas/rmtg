@@ -107,10 +107,12 @@ pub fn net_update(
         (&GlobalId, &Transform, &LinearVelocity, &AngularVelocity),
         With<OwnedObject>,
     >,
+    map: Res<GlobalIdMap>,
+    peers: Res<Peers>,
     mut lasts: Local<
         HashMap<GlobalId, (Transform, LinearVelocity, AngularVelocity), FxBuildHasher>,
     >,
-    map: Res<GlobalIdMap>,
+    mut last_peer: Local<usize>,
 ) {
     if net.iroh.is_none() {
         lasts.clear();
@@ -156,7 +158,11 @@ pub fn net_update(
         *ll = *ent.linear_velocity;
         *la = *ent.angular_velocity;
     }
-    if !reposition.is_empty() || some_removed || last_len != lasts.len() {
+    if !reposition.is_empty()
+        || some_removed
+        || last_len != lasts.len()
+        || peers.endpoint_to_id.len() > *last_peer
+    {
         net.broadcast(
             Compression::None,
             Msg::SetTransforms {
@@ -165,6 +171,7 @@ pub fn net_update(
             },
         );
     }
+    *last_peer = peers.endpoint_to_id.len();
 }
 #[derive(Resource, Default)]
 pub struct DelayedMessages {
@@ -250,6 +257,11 @@ pub fn set_object_transforms(
     to_remove: Query<(Entity, &GlobalId, &Endpoint), Without<OwnedObject>>,
     mut commands: Commands,
 ) {
+    for &global_id in &exist {
+        if !map.map.contains_key(&global_id) && wait.map.insert((peer, global_id)) {
+            net.send(peer, Compression::None, Msg::Request { global_id });
+        }
+    }
     let mut exist_map: HashSet<GlobalId, FxBuildHasher> = exist.into_iter().collect();
     for (global_id, transform, linear_velocity, angular_velocity) in reposition {
         exist_map.insert(global_id);
