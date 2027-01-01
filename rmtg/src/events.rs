@@ -19,7 +19,9 @@ use crate::events::select_drag::{
     on_add_select_drag, on_remove_select_drag, on_remove_select_drag_source,
     on_remove_select_drag_target,
 };
-use crate::net::{connect_failed, global_id_insert, global_id_remove, on_connect, on_disconnect};
+use crate::net::{
+    connect_failed, global_id_insert, global_id_remove, on_connect, on_disconnect, on_iroh_bind,
+};
 use crate::ui::alt_menu::{on_activate_alt_menu, on_remove_alt_menu, on_ui_rotate_now};
 use crate::ui::chat::text_message;
 use crate::ui::esc_menu::{
@@ -120,4 +122,5 @@ pub fn add_events(app: &mut App) {
     app.add_observer(esc_on_connect);
     app.add_observer(esc_on_failed);
     app.add_observer(esc_on_disconnect);
+    app.add_observer(on_iroh_bind);
 }

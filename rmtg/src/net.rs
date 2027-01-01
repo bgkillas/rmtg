@@ -22,9 +22,9 @@ use bevy_ecs::observer::On;
 use bevy_ecs::query::{With, Without};
 use bevy_ecs::system::{Commands, In, Local, Query, Res, ResMut};
 use bevy_p2p::bitcode::{self, Decode, Encode};
-use bevy_p2p::events::{ConnectFailed, PeerConnected, PeerDisconnected};
+use bevy_p2p::events::{Binded, ConnectFailed, PeerConnected, PeerDisconnected};
 use bevy_p2p::iroh::EndpointId;
-use bevy_p2p::iroh_res::Compression;
+use bevy_p2p::iroh_res::{Compression, IrohResource};
 use bevy_p2p::message::{Message, Messages, Net};
 use bevy_query_fn_macro::query_fn;
 use importer::card::Player;
@@ -143,9 +143,8 @@ pub fn net_update(
     let some_removed = last_len != lasts.len();
     for ent in transforms {
         let was_stopped = lasts.entry(*ent.global_id).or_default();
-        if ent.sleeping.is_some() || !*was_stopped {
-            *was_stopped = ent.sleeping.is_none();
-            dbg!(*was_stopped);
+        if ent.sleeping.is_none() || !*was_stopped {
+            *was_stopped = ent.sleeping.is_some();
             reposition.push((
                 *ent.global_id,
                 *ent.transform,
@@ -310,9 +309,8 @@ pub fn request_ownership(In((peer, global_id)): In<(EndpointId, GlobalId)>, map:
     _ = map;
 }
 #[query_fn]
-pub fn select_player(In((peer, player)): In<(EndpointId, Player)>) {
-    //TODO
-    _ = (peer, player);
+pub fn select_player(In((peer, player)): In<(EndpointId, Player)>, mut peers: ResMut<Peers>) {
+    peers.endpoint_to_id.insert(peer, player);
 }
 pub fn global_id_insert(
     on: On<Insert<GlobalId>>,
@@ -359,16 +357,22 @@ impl From<EndpointId> for Endpoint {
 }
 #[derive(Resource, Default)]
 pub struct Peers {
-    pub my_endpoint: Option<Endpoint>,
-    pub my_id: Option<Player>,
+    pub my_endpoint: Option<EndpointId>,
+    pub my_id: Player,
     pub endpoint_to_id: HashMap<EndpointId, Player, FxBuildHasher>,
 }
 pub fn connect_failed(event: On<ConnectFailed>) {
     info!("{} failed", event.peer.fmt_short());
 }
-pub fn on_connect(event: On<PeerConnected>) {
+pub fn on_connect(event: On<PeerConnected>, mut peers: ResMut<Peers>) {
     info!("{} connect", event.peer.fmt_short());
+    peers.endpoint_to_id.insert(event.peer, Player::None);
 }
-pub fn on_disconnect(event: On<PeerDisconnected>) {
+pub fn on_disconnect(event: On<PeerDisconnected>, mut peers: ResMut<Peers>) {
     info!("{} disconnect", event.peer.fmt_short());
+    peers.endpoint_to_id.remove(&event.peer);
+}
+pub fn on_iroh_bind(_: On<Binded>, iroh: Res<IrohResource<Msg>>, mut peers: ResMut<Peers>) {
+    peers.my_endpoint = Some(iroh.my_id);
+    peers.endpoint_to_id.insert(iroh.my_id, peers.my_id);
 }
