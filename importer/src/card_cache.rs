@@ -187,7 +187,11 @@ impl CardCache {
 impl SubCardInner {
     pub async fn write_files(&self) {
         #[cfg(not(target_family = "wasm"))]
-        if let Some(folder_name) = folder().map(|f| f.join(self.data.folder_path())) {
+        if let Some(folder_name) = folder().map(|f| f.join(self.data.folder_path()))
+            && !fs::try_exists(folder_name.join(DATA))
+                .await
+                .unwrap_or_default()
+        {
             let _ = fs::create_dir_all(&folder_name).await;
             let data = encode::<CardData>(&self.data);
             let _ = fs::write(folder_name.join(DATA), data).await;
@@ -236,7 +240,11 @@ pub async fn get_images(
 }
 pub async fn write_image(bytes: &[u8], set_cn: &SetCn, uuid: Uuid, quality: Quality, side: Side) {
     #[cfg(not(target_family = "wasm"))]
-    if let Some(folder_name) = folder().map(|f| f.join(folder_path(set_cn, uuid))) {
+    if let Some(folder_name) = folder().map(|f| f.join(folder_path(set_cn, uuid)))
+        && !fs::try_exists(folder_name.join(quality.file_name(side)))
+            .await
+            .unwrap_or_default()
+    {
         let _ = fs::create_dir_all(&folder_name).await;
         let _ = fs::write(folder_name.join(quality.file_name(side)), bytes).await;
     }

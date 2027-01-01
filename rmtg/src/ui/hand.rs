@@ -91,10 +91,7 @@ pub fn update_hand_ui(
     mut commands: Commands,
     assets: AssetManager,
 ) {
-    let hand_obj = hands
-        .iter()
-        .find(|h| *h.player == peers.my_id.unwrap_or_default())
-        .unwrap();
+    let hand_obj = hands.iter().find(|h| *h.player == peers.my_id).unwrap();
     let hand_obj_hash = EntityHashSet::from_iter(hand_obj.hand.children.iter().copied());
     let hand_hash = EntityHashSet::from_iter(hand.hand_ui.children.iter().copied());
     if hand_obj_hash != hand_hash {
@@ -204,10 +201,7 @@ pub fn move_card_hand_ui(
         *wait = false;
         return;
     }
-    let mut hand = hands
-        .iter_mut()
-        .find(|h| *h.player == peers.my_id.unwrap_or_default())
-        .unwrap();
+    let mut hand = hands.iter_mut().find(|h| *h.player == peers.my_id).unwrap();
     let card_index = hand
         .hand
         .children
@@ -249,10 +243,7 @@ pub fn add_to_hand_ui(
     assets: AssetManager,
     mut commands: Commands,
 ) {
-    let mut hand = hands
-        .iter_mut()
-        .find(|h| *h.player == peers.my_id.unwrap_or_default())
-        .unwrap();
+    let mut hand = hands.iter_mut().find(|h| *h.player == peers.my_id).unwrap();
     if hovered.pile.len() != 1
         || !mouse.pressed(MouseButton::Left)
         || !hand_ui.hand_ui.full
@@ -270,12 +261,7 @@ pub fn add_to_hand_ui(
     commands
         .entity(hovered.entity)
         .remove::<Dragging>()
-        .insert((
-            InHand {
-                peer: peers.my_id.unwrap_or_default(),
-            },
-            InHandWait,
-        ));
+        .insert((InHand { peer: peers.my_id }, InHandWait));
     commands.entity(hand_ui.entity).with_children(|p| {
         p.spawn(hand_ui_card_bundle(
             hovered.entity,

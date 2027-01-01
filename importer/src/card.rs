@@ -1,6 +1,6 @@
 use crate::card_cache::CardCache;
 use crate::coder::{DataCoder, DataCoderBox};
-use crate::scryfall::Quality;
+use crate::scryfall::{CACHE, Quality};
 use bevy::asset::{Handle, StrongHandle};
 use bevy::image::Image;
 use bevy::log::warn;
@@ -127,9 +127,9 @@ pub struct SubCard {
 pub struct SubCardInner {
     pub data: Arc<CardData>,
     pub quality: Quality,
-    #[bitcode(skip)]
+    #[bitcode(with = "MaybeHandlesEncoded")]
     pub face_handles: MaybeHandles,
-    #[bitcode(skip)]
+    #[bitcode(with = "MaybeHandlesEncoded")]
     pub back_handles: MaybeHandles,
 }
 #[derive(Hash, Eq, PartialEq, Debug, Clone, Default, Encode, Decode, Ord, PartialOrd)]
@@ -201,6 +201,29 @@ pub enum MaybeHandles {
 pub struct Handles {
     pub image: Arc<StrongHandle>,
     pub material: Arc<StrongHandle>,
+}
+#[derive(Encode, Decode)]
+enum MaybeHandlesEncoded {
+    Waiting,
+    None,
+}
+impl From<&MaybeHandles> for MaybeHandlesEncoded {
+    fn from(value: &MaybeHandles) -> Self {
+        match value {
+            MaybeHandles::Some(_) | MaybeHandles::Waiting | MaybeHandles::Downloading => {
+                Self::Waiting
+            }
+            MaybeHandles::None => Self::None,
+        }
+    }
+}
+impl From<MaybeHandlesEncoded> for MaybeHandles {
+    fn from(value: MaybeHandlesEncoded) -> Self {
+        match value {
+            MaybeHandlesEncoded::Waiting => Self::Waiting,
+            MaybeHandlesEncoded::None => Self::None,
+        }
+    }
 }
 #[derive(Default, Clone, PartialOrd, Encode, Decode, Eq, PartialEq)]
 pub struct Types {
@@ -657,6 +680,9 @@ impl Cost {
     }
 }
 impl SubCard {
+    pub async fn register_cache(&self) {
+        CACHE.lock().await.insert(self.inner.clone()).await;
+    }
     #[must_use]
     pub fn from_cache(cache: &CardCache, id: Uuid, quality: Quality) -> Option<Self> {
         let data = cache.cards.get(&id).cloned()?;

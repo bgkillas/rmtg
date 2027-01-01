@@ -91,7 +91,7 @@ pub fn camera_translation(
         Vec3::new(W, 2.0 * W, W) - epsilon,
     );
     if keybinds.just_pressed(Keybind::Reset) {
-        *camera.transform = default_cam_pos(peers.my_id.unwrap_or_default());
+        *camera.transform = default_cam_pos(peers.my_id);
     }
 }
 #[must_use]

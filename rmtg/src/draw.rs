@@ -80,12 +80,7 @@ pub fn draw_to_hand(
         }
         for _ in 0..num.min(pile.pile.len()) {
             let card = pile.pile.take_card(pile.transform.rotation);
-            commands.spawn((
-                Pile::new(vec![card]).bundle(),
-                InHand {
-                    peer: peers.my_id.unwrap_or_default(),
-                },
-            ));
+            commands.spawn((Pile::new(vec![card]).bundle(), InHand { peer: peers.my_id }));
         }
     }
 }

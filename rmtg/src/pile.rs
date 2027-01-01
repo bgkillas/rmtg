@@ -93,6 +93,12 @@ pub struct CardBack;
 #[derive(Component, Clone)]
 pub struct CardTop;
 impl Pile {
+    pub async fn register_cache(&self) {
+        let mut cache = CACHE.lock().await;
+        for card in self {
+            cache.insert(card.inner.clone()).await;
+        }
+    }
     #[must_use]
     pub fn bundle(self) -> impl Bundle {
         (self.bundle_with(GlobalId::default()), OwnedObject)
@@ -725,12 +731,14 @@ pub fn register_cards(
 }
 #[query_fn]
 pub fn spawn_pile(
-    In((peer, global_id, pile)): In<(EndpointId, GlobalId, Pile)>,
+    In((peer, global_id, pile, transform)): In<(EndpointId, GlobalId, Pile, Transform)>,
     mut commands: Commands,
     mut wait: ResMut<WaitRequest>,
+    runtime: Res<Runtime>,
 ) {
     wait.map.remove(&(peer, global_id));
-    commands.spawn((pile.bundle_with(global_id), Endpoint::from(peer)));
+    runtime.block_on(async { pile.register_cache().await });
+    commands.spawn((pile.bundle_with(global_id), Endpoint::from(peer), transform));
 }
 #[query_fn]
 pub fn set_pile_state(In((peer, global_id, state)): In<(EndpointId, GlobalId, PileState)>) {

@@ -48,10 +48,14 @@ pub enum Msg {
     Shape {
         global_id: GlobalId,
         shape: Shape,
+        #[bitcode(with = "DataCoder<Transform>")]
+        transform: Transform,
     },
     Pile {
         global_id: GlobalId,
         pile: Pile,
+        #[bitcode(with = "DataCoder<Transform>")]
+        transform: Transform,
     },
     Request {
         global_id: GlobalId,
@@ -143,6 +147,7 @@ pub fn net_update(
     let some_removed = last_len != lasts.len();
     for ent in transforms {
         let was_stopped = lasts.entry(*ent.global_id).or_default();
+        //TODO ensure physics does not change on clients, likely not meant to be dynamic
         if ent.sleeping.is_none() || !*was_stopped {
             *was_stopped = ent.sleeping.is_some();
             reposition.push((
@@ -188,11 +193,20 @@ pub fn receive_message(
             } => {
                 commands.run_system_cached_with(move_camera, (msg.peer, camera, cursor, ping));
             }
-            Msg::Shape { global_id, shape } => {
-                commands.run_system_cached_with(spawn_shape, (msg.peer, global_id, shape));
+            Msg::Shape {
+                global_id,
+                shape,
+                transform,
+            } => {
+                commands
+                    .run_system_cached_with(spawn_shape, (msg.peer, global_id, shape, transform));
             }
-            Msg::Pile { global_id, pile } => {
-                commands.run_system_cached_with(spawn_pile, (msg.peer, global_id, pile));
+            Msg::Pile {
+                global_id,
+                pile,
+                transform,
+            } => {
+                commands.run_system_cached_with(spawn_pile, (msg.peer, global_id, pile, transform));
             }
             Msg::SetTransforms { reposition, exists } => {
                 commands
@@ -291,15 +305,33 @@ pub fn request_object(
     map: Res<GlobalIdMap>,
     piles: Query<&Pile, With<OwnedObject>>,
     shapes: Query<&Shape, With<OwnedObject>>,
+    transforms: Query<&Transform, With<OwnedObject>>,
     net: Net<Msg>,
 ) {
     let Some(&ent) = map.map.get(&global_id) else {
         return;
     };
+    let &transform = transforms.get(ent).unwrap();
     if let Ok(pile) = piles.get(ent).cloned() {
-        net.send(peer, Compression::None, Msg::Pile { global_id, pile });
+        net.send(
+            peer,
+            Compression::None,
+            Msg::Pile {
+                global_id,
+                pile,
+                transform,
+            },
+        );
     } else if let Ok(&shape) = shapes.get(ent) {
-        net.send(peer, Compression::None, Msg::Shape { global_id, shape });
+        net.send(
+            peer,
+            Compression::None,
+            Msg::Shape {
+                global_id,
+                shape,
+                transform,
+            },
+        );
     }
 }
 #[query_fn]
@@ -374,5 +406,6 @@ pub fn on_disconnect(event: On<PeerDisconnected>, mut peers: ResMut<Peers>) {
 }
 pub fn on_iroh_bind(_: On<Binded>, iroh: Res<IrohResource<Msg>>, mut peers: ResMut<Peers>) {
     peers.my_endpoint = Some(iroh.my_id);
-    peers.endpoint_to_id.insert(iroh.my_id, peers.my_id);
+    let id = peers.my_id;
+    peers.endpoint_to_id.insert(iroh.my_id, id);
 }

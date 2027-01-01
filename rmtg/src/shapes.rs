@@ -322,12 +322,12 @@ where
 }
 #[query_fn]
 pub fn spawn_shape(
-    In((peer, global_id, shape)): In<(EndpointId, GlobalId, Shape)>,
+    In((peer, global_id, shape, transform)): In<(EndpointId, GlobalId, Shape, Transform)>,
     mut commands: Commands,
     assets: AssetManager,
     mut wait: ResMut<WaitRequest>,
 ) {
     wait.map.remove(&(peer, global_id));
-    let mut ent = commands.spawn(Endpoint::from(peer));
+    let mut ent = commands.spawn((Endpoint::from(peer), transform));
     shape.insert_with(&assets, global_id, &mut ent);
 }
