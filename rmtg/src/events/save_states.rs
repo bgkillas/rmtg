@@ -83,7 +83,6 @@ pub fn update_save_states(
     life_counters_query: Query<(&LifeCounter, &Player)>,
     select_drags_query: Query<&SelectDrag, Without<TempSelect>>,
     mut last: Local<f64>,
-    mut commands: Commands,
 ) {
     let time = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -167,10 +166,7 @@ pub fn update_save_states(
         select_drags: Box::from(select_drags),
     };
     states.states.push_front(state);
-    commands.trigger(NewSaveState);
 }
-#[derive(Event)]
-pub struct NewSaveState;
 #[derive(Event)]
 pub struct ApplySaveState {
     pub state: SaveState,

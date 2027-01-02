@@ -32,11 +32,13 @@ pub struct Hoverable;
 pub struct HoveredObject {
     pub held: bool,
 }
+//TODO
 #[derive(EntityEvent)]
 pub struct AddHover {
     pub entity: Entity,
     pub hovered: HoveredObject,
 }
+//TODO
 #[derive(EntityEvent)]
 pub struct RemoveHover {
     pub entity: Entity,
@@ -97,11 +99,13 @@ pub fn remove_hover(
 pub struct BoxSelect {
     pub start: Vec2,
 }
+//TODO
 #[derive(EntityEvent)]
 pub struct UpdateBoxSelect {
     pub entity: Entity,
     pub vec: Vec2,
 }
+//TODO
 #[derive(Event)]
 pub struct SpawnBoxSelect {
     pub pos: Vec3,

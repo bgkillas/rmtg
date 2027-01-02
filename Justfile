@@ -22,7 +22,7 @@ bench:
     cargo bench --lib --quiet -- --color always --test-threads=1 --nocapture
 clippy:
     cargo fmt
-    cargo clippy
+    cargo clippy --all-targets
 wasm:
     cd rmtg && wasm-pack build --no-opt --out-dir ../www/pkg --target web --debug --no-default-features --features "mic,debug"
 wasm_rel:

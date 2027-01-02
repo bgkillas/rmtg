@@ -14,11 +14,13 @@ use bevy_ecs::observer::On;
 use bevy_ecs::query::{With, Without};
 use bevy_ecs::system::{Commands, Query, Res};
 use bevy_query_fn_macro::query_fn;
+//TODO
 #[derive(Event)]
 pub struct AddSelectDrag {
     pub source: Entity,
     pub target: Entity,
 }
+//TODO
 #[derive(Event)]
 pub struct RemoveSelectDrag {
     pub source: Entity,

@@ -28,6 +28,7 @@ pub struct TriggerRightClickMenu {
     pub target_pos: Vec3,
     pub screen_pos: Vec2,
 }
+//TODO
 #[derive(Event)]
 pub struct RemoveRightClickMenu;
 #[derive(Component)]
@@ -123,13 +124,10 @@ pub fn remove_right_click_menus(
 ) {
     commands.entity(*menu).despawn();
 }
-#[derive(Event)]
-pub struct Intermediary;
 pub fn ensure_has_menus(_: On<AddMenus>, mut commands: Commands) {
-    commands.trigger(Intermediary);
+    commands.run_system_cached(ensure_has_menus_post);
 }
 pub fn ensure_has_menus_post(
-    _: On<Intermediary>,
     mut commands: Commands,
     menu: Single<&Children, With<RightClickMenu>>,
 ) {

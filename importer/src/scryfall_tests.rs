@@ -72,7 +72,7 @@ async fn test_list() {
     drop(cache);
     let tmr = Instant::now();
     clear_images().await;
-    while IMAGES_IN_PROGRESS.lock().await.len() > 0 {
+    while !IMAGES_IN_PROGRESS.lock().await.is_empty() {
         sleep(SLEEP_TIME).await;
         clear_images().await;
     }
@@ -114,7 +114,7 @@ async fn test_prints() {
     drop(cache);
     let tmr = Instant::now();
     clear_images().await;
-    while IMAGES_IN_PROGRESS.lock().await.len() > 0 {
+    while !IMAGES_IN_PROGRESS.lock().await.is_empty() {
         sleep(SLEEP_TIME).await;
         clear_images().await;
     }

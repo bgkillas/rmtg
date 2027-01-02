@@ -30,8 +30,7 @@ use crate::ui::hand::repaint_hand_ui;
 use crate::ui::menu::on_set_menu;
 use crate::ui::moxfield::{on_moxfield_set_menu, spawn_boards, submit_moxfield};
 use crate::ui::right_click::{
-    add_copy_menu, ensure_has_menus, ensure_has_menus_post, on_right_click,
-    remove_right_click_menus,
+    add_copy_menu, ensure_has_menus, on_right_click, remove_right_click_menus,
 };
 use crate::ui::save_state_slider::on_set_slider_ui;
 use crate::ui::side::{
@@ -92,7 +91,6 @@ pub fn add_events(app: &mut App) {
     app.add_observer(on_clone_objects);
     app.add_observer(on_paste_objects);
     app.add_observer(ensure_has_menus);
-    app.add_observer(ensure_has_menus_post);
     app.add_observer(on_activate_alt_menu);
     app.add_observer(on_remove_alt_menu);
     app.add_observer(on_remove_side_menu);

@@ -5,5 +5,5 @@ use test::Bencher;
 #[bench]
 fn bench_back(bencher: &mut Bencher) {
     let bytes = include_bytes!("../../assets/back.png");
-    bencher.iter(|| black_box(parse_bytes(bytes).unwrap()))
+    bencher.iter(|| black_box(parse_bytes(bytes).unwrap()));
 }

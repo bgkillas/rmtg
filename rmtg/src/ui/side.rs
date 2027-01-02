@@ -41,6 +41,7 @@ pub struct SearchList {
 }
 #[derive(Component)]
 pub struct SideMenu;
+//TODO
 #[derive(Event)]
 pub struct NewSearch {
     pub entity: Entity,

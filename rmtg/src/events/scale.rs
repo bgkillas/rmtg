@@ -7,6 +7,7 @@ use bevy_ecs::entity::Entity;
 use bevy_ecs::observer::On;
 use bevy_ecs::query::With;
 use bevy_ecs::system::{Commands, Query, Res};
+//TODO
 #[derive(EntityEvent)]
 pub struct Scale {
     pub entity: Entity,

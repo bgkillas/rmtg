@@ -6,6 +6,7 @@ use bevy_ecs::entity::Entity;
 use bevy_ecs::observer::On;
 use bevy_ecs::prelude::{Commands, Query, With};
 use bevy_ecs::system::Res;
+//TODO
 #[derive(EntityEvent)]
 pub struct Delete {
     pub entity: Entity,

@@ -26,10 +26,12 @@ pub struct RotateUiNow {
     pub entity: Entity,
     pub right: bool,
 }
+//TODO
 #[derive(Event)]
 pub struct ActivateAltMenu {
     pub entity: Entity,
 }
+//TODO
 #[derive(Event)]
 pub struct RemoveAltMenu;
 #[derive(Component)]

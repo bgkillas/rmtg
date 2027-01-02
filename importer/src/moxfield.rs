@@ -41,6 +41,7 @@ impl Debug for DeckId {
         write!(f, "{self}")
     }
 }
+//TODO
 #[derive(Debug, Clone, Event)]
 pub struct Boards {
     pub commanders: Option<Vec<SubCard>>,

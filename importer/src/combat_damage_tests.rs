@@ -1,4 +1,4 @@
-use crate::card::{KeyWord, Player, SubCard};
+use crate::card::{CardAttributes, KeyWord, Player, SubCard};
 use crate::combat_damage::CombatData;
 use enum_map::EnumMap;
 use std::num::NonZero;
@@ -7,22 +7,42 @@ fn e(array: [u64; 4]) -> EnumMap<Player, u64> {
 }
 #[test]
 pub fn test_combat_damage() {
-    let mut attacker = SubCard::default();
-    attacker.controller = Player::Zero;
-    attacker.attributes.power = Some(8u8.into());
-    attacker.attributes.toughness = Some(8u8.into());
-    let mut blocker1 = SubCard::default();
-    blocker1.controller = Player::One;
-    blocker1.attributes.power = Some(1u8.into());
-    blocker1.attributes.toughness = Some(1u8.into());
-    let mut blocker2 = SubCard::default();
-    blocker2.controller = Player::Two;
-    blocker2.attributes.power = Some(2u8.into());
-    blocker2.attributes.toughness = Some(2u8.into());
-    let mut blocker3 = SubCard::default();
-    blocker3.controller = Player::Three;
-    blocker3.attributes.power = Some(3u8.into());
-    blocker3.attributes.toughness = Some(3u8.into());
+    let mut attacker = SubCard {
+        controller: Player::Zero,
+        attributes: CardAttributes {
+            power: Some(8u8.into()),
+            toughness: Some(8u8.into()),
+            ..CardAttributes::default()
+        },
+        ..SubCard::default()
+    };
+    let blocker1 = SubCard {
+        controller: Player::One,
+        attributes: CardAttributes {
+            power: Some(1u8.into()),
+            toughness: Some(1u8.into()),
+            ..CardAttributes::default()
+        },
+        ..SubCard::default()
+    };
+    let mut blocker2 = SubCard {
+        controller: Player::Two,
+        attributes: CardAttributes {
+            power: Some(2u8.into()),
+            toughness: Some(2u8.into()),
+            ..CardAttributes::default()
+        },
+        ..SubCard::default()
+    };
+    let mut blocker3 = SubCard {
+        controller: Player::Three,
+        attributes: CardAttributes {
+            power: Some(3u8.into()),
+            toughness: Some(3u8.into()),
+            ..CardAttributes::default()
+        },
+        ..SubCard::default()
+    };
     assert_eq!(
         CombatData::get(&attacker, &mut []),
         Some(CombatData::new(8, e([0, 0, 0, 0])))

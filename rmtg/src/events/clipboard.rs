@@ -17,6 +17,7 @@ use importer::card::SubCard;
 use std::mem;
 use std::sync::{Arc, Mutex};
 
+//TODO
 #[derive(Event)]
 pub struct GetClipboard {
     pub ty: ClipboardType,

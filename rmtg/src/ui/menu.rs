@@ -34,6 +34,7 @@ impl Menu {
         enum_set!(Menu::World | Menu::Moxfield | Menu::Counter | Menu::Side | Menu::SaveStateSlider)
     }
 }
+//TODO
 #[derive(Event)]
 pub struct SetMenu {
     pub menu: Menu,
