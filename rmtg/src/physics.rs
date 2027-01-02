@@ -1,11 +1,11 @@
-use crate::{CARD_HEIGHT, CARD_THICKNESS, CARD_WIDTH, PHYSICS_SCALE};
+use crate::{CARD_THICKNESS, CARD_WIDTH, MAT_WIDTH, PHYSICS_SCALE};
 use avian3d::prelude::{
     AngularDamping, CoefficientCombine, CollisionLayers, Friction, GravityScale, LayerMask,
     LinearDamping, PhysicsLayer, Restitution, RigidBody, SleepThreshold,
 };
 use bevy::prelude::Bundle;
 use std::f32::consts::TAU;
-pub const GRAVITY: f32 = CARD_HEIGHT;
+pub const GRAVITY: f32 = MAT_WIDTH;
 pub const LIN_DAMPING: f32 = CARD_WIDTH / 4.0;
 pub const ANG_DAMPING: f32 = 0.0;
 pub const LIN_SLEEP: f32 = 4.0 * CARD_THICKNESS / PHYSICS_SCALE;
@@ -28,7 +28,7 @@ pub fn physics_base() -> impl Bundle + use<> {
             linear: LIN_SLEEP,
             angular: ANG_SLEEP,
         },
-        GravityScale(GRAVITY),
+        GravityScale(1.0),
         CollisionLayers::new(WorldLayer::Default, LayerMask::ALL),
     )
 }

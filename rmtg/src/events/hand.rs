@@ -1,13 +1,13 @@
 use crate::drag::Dragging;
-use crate::events::gravity::NewGravity;
 use crate::mat::{MAT_DELTA_X, MAT_EDGE_Z};
 use crate::net::GlobalId;
-use crate::physics::{GRAVITY, WorldLayer};
+use crate::physics::WorldLayer;
 use crate::pile::Pile;
 use crate::spatial::Spatial;
 use crate::{CARD_HEIGHT, CARD_THICKNESS, CARD_WIDTH, MAT_WIDTH};
 use avian3d::prelude::{
-    AngularVelocity, ColliderAabb, CollisionLayers, LayerMask, LinearVelocity, SleepingDisabled,
+    AngularVelocity, ColliderAabb, CollisionLayers, GravityScale, LayerMask, LinearVelocity,
+    SleepingDisabled,
 };
 use bevy::math::{Dir3, Vec3};
 use bevy::prelude::Transform;
@@ -114,8 +114,8 @@ pub fn add_to_hand(
     commands.entity(event.entity).insert((
         CollisionLayers::new(WorldLayer::Default, LayerMask::NONE),
         SleepingDisabled,
+        GravityScale(0.0),
     ));
-    commands.trigger(NewGravity::new(event.entity, 0.0));
 }
 #[query_fn]
 pub fn remove_from_hand(
@@ -132,9 +132,11 @@ pub fn remove_from_hand(
     }
     commands
         .entity(event.entity)
-        .insert(CollisionLayers::new(WorldLayer::Default, LayerMask::ALL))
+        .insert((
+            CollisionLayers::new(WorldLayer::Default, LayerMask::ALL),
+            GravityScale(1.0),
+        ))
         .remove::<SleepingDisabled>();
-    commands.trigger(NewGravity::new(event.entity, GRAVITY));
 }
 fn to_pos(total: usize, current: usize) -> Transform {
     let mut delta = Vec3::splat(0.0);

@@ -1,13 +1,13 @@
-use crate::events::gravity::NewGravity;
 use crate::events::hand::InHand;
 use crate::events::hover::{BoxSelect, HoveredObject};
 use crate::keybinds::Keybind;
-use crate::physics::{GRAVITY, LIN_DAMPING, WorldLayer};
+use crate::physics::{LIN_DAMPING, WorldLayer};
 use crate::spatial::Spatial;
 use crate::startup::wall_aabb;
 use crate::{CARD_THICKNESS, CARD_WIDTH};
 use avian3d::prelude::{
-    Collider, CollisionLayers, LayerMask, LinearDamping, LinearVelocity, SleepingDisabled,
+    Collider, CollisionLayers, GravityScale, LayerMask, LinearDamping, LinearVelocity,
+    SleepingDisabled,
 };
 use bevy::input::ButtonInput;
 use bevy::math::{Dir3, Vec3};
@@ -27,11 +27,11 @@ pub struct Dragging {
 }
 #[query_fn]
 pub fn on_drag(event: On<Insert<Dragging>>, mut commands: Commands) {
-    commands.trigger(NewGravity::new(event.entity, 0.0));
     commands.entity(event.entity).insert((
         LinearDamping(0.0),
         CollisionLayers::NONE,
         SleepingDisabled,
+        GravityScale(0.0),
     ));
 }
 #[query_fn]
@@ -43,13 +43,13 @@ pub fn stop_drag(event: On<Remove<Dragging>>, in_hand: Query<&InHand>, mut comma
         commands.entity(event.entity).insert(*hand);
         return;
     }
-    commands.trigger(NewGravity::new(event.entity, GRAVITY));
     commands
         .entity(event.entity)
         .remove::<SleepingDisabled>()
         .insert((
             LinearDamping(LIN_DAMPING),
             CollisionLayers::new(WorldLayer::Default, LayerMask::ALL),
+            GravityScale(1.0),
         ));
 }
 #[query_fn]

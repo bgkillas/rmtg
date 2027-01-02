@@ -1,7 +1,7 @@
 use crate::assets::{AssetManager, CardBase, OutlineMaterials, ShapeMeshes, TextMesh};
 use crate::camera::{CameraVelocity, default_cam_pos};
 use crate::mat::{MAT_DELTA_Z, MAT_EDGE_X};
-use crate::physics::WorldLayer;
+use crate::physics::{GRAVITY, WorldLayer};
 use crate::pile::Pile;
 use crate::shapes::ShapeMesh as _;
 use crate::shapes::coin::Coin;
@@ -22,7 +22,7 @@ use crate::ui::tasks::TasksCounter;
 use crate::{
     CARD_HEIGHT, CARD_THICKNESS, CARD_WIDTH, CEILING_COLOR, FLOOR_COLOR, FONT, T, W, WALL_COLOR,
 };
-use avian3d::prelude::{Collider, CollisionLayers, LayerMask, RigidBody};
+use avian3d::prelude::{Collider, CollisionLayers, Gravity, LayerMask, RigidBody};
 use bevy::asset::{AssetId, Assets};
 use bevy::camera::{
     Camera3d, Exposure, PerspectiveProjection, PhysicalCameraParameters, Projection,
@@ -50,7 +50,9 @@ pub fn startup(
     mut meshes: ResMut<Assets<Mesh>>,
     mut images: ResMut<Assets<Image>>,
     mut light: ResMut<GlobalAmbientLight>,
+    mut gravity: ResMut<Gravity>,
 ) {
+    gravity.0.y = -GRAVITY;
     light.brightness = 100.0;
     commands.insert_resource(CardBase::new(&mut meshes, &mut materials, &mut images));
     commands.insert_resource(ShapeMeshes::new(&mut meshes, &mut materials));
